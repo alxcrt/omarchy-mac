@@ -113,3 +113,5 @@ basecamp = { version = "latest", lazy = true }
 awscli = "latest"
 glab = "latest"
 "github:exercism/cli" = "latest"
+"github:brandonyoungdev/tldx" = "latest"
+"github:saidutt46/domain-check" = "latest"
