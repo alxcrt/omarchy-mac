@@ -22,6 +22,8 @@ uv = "latest"
 # and the helper scripts whose shebangs explicitly select Homebrew's Python.
 python = "latest"
 pnpm = "latest"
+# Java for the Android command-line SDK (sdkmanager, avdmanager): an LTS, as Google's tools ask for.
+java = "temurin-21"
 
 # Shell tooling for the scripts this setup and web projects use.
 shellcheck = "latest"

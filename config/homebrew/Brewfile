@@ -106,6 +106,7 @@ end
 # A Chrome already installed stays and updates itself.
 cask "helium-browser"          # Helium (ungoogled Chromium); not "helium", an unrelated Gatekeeper-disabled Intel app
 cask "firefox"                 # second engine (Gecko) for testing sites
+cask "android-commandlinetools" # Android SDK manager for the emulator (Chrome on Android); SDK in ~/Library/Android/sdk
 cask "iina"                    # media player (macOS-native mpv)
 cask "plex-htpc"               # Plex TV-style player for the nasa library
 cask "plexamp"                 # Plex music player
