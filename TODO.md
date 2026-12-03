@@ -82,8 +82,8 @@ hosted service).
   marker. The Brewfile declares `grok-build-app` behind the same root-owned
   and Jamf guards, and `test.sh brew` treats Caskroom symlinks as rename
   aliases. A root-owned `/usr/local/bin/cursor` from Cursor's own shell-command
-  install still points at the gone `Cursor.app`; it is shadowed by brew's
-  `cursor`, and removing it needs `sudo rm /usr/local/bin/cursor`.
+  install pointed at the gone `Cursor.app`; it was removed with sudo, so
+  `cursor` is brew's alone.
 
 - **Zed replaced VS Code (Dec 3)** in the shared Brewfile (Alex chose the
   work Mac too); on mac14 VS Code was uninstalled with `--zap` (its 2.5 GB of
