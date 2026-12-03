@@ -617,16 +617,39 @@ fi
 if want scripts; then
 sec "Helper scripts"
 for s in mac omarchy mac-dev mac-raycast macup mise-install mac-keyremap mac-wm rex-run fleet transcode webdl weburl browser-url \
-         chromium-native-host chrome-extensions mac-hook agent-usage-claude agent-usage-codex agent-usage-grok mac-notify mac-clip mac-defaults; do
+         chromium-native-host chrome-extensions mac-hook agent-usage-claude agent-usage-codex agent-usage-grok mac-notify mac-clip mac-defaults \
+         mac-editor mac-default-app; do
   p="$HOME/.local/bin/$s"
   if [ ! -x "$p" ]; then bad "$s" "missing or not executable"; continue; fi
   case "$(head -1 "$p")" in
     # compile() in memory: py_compile always writes __pycache__ next to $p.
     *python3*) python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$p" 2>/dev/null \
                  && ok "$s (python) compiles" || bad "$s" "python syntax error";;
+    # swiftc picks the language from the extension.
+    *swift*)   cp "$p" "$T/$s.swift" && swiftc -typecheck "$T/$s.swift" 2>/dev/null \
+                 && ok "$s (swift) type-checks" || bad "$s" "swift errors";;
     *)         bash -n "$p" 2>/dev/null && ok "$s (bash) syntax ok" || bad "$s" "bash syntax error";;
   esac
 done
+# mac-editor ($EDITOR): Zed waiting on the files; nvim over SSH or without
+# Zed; vi with neither. Stub editors print how they were run.
+ES="$T/editors"; mkdir -p "$ES/all" "$ES/nvim" "$ES/vi" "$ES/writer"
+for e in zed nvim vi; do printf '#!/bin/sh\necho "%s $*"\n' "$e" >"$ES/all/$e"; done
+cp "$ES/all/nvim" "$ES/nvim/"; cp "$ES/all/vi" "$ES/vi/"
+# For git: a "zed" that writes the message into the file it was given.
+printf '#!/bin/sh\nfor f; do :; done\necho "from zed" >"$f"\n' >"$ES/writer/zed"; chmod +x "$ES"/*/*
+ED() { env -u SSH_CONNECTION PATH="$1:/usr/bin:/bin" ~/.local/bin/mac-editor "a file"; }
+[ "$(ED "$ES/all")" = "zed --wait -- a file" ] && ok "mac-editor opens Zed and waits for the file" || bad "mac-editor" "ran: $(ED "$ES/all")"
+[ "$(SSH_CONNECTION='1.2.3.4 5 6.7.8.9 22' PATH="$ES/all:/usr/bin:/bin" ~/.local/bin/mac-editor "a file")" = "nvim -- a file" ] \
+  && ok "mac-editor uses nvim over SSH (Zed's window is on this Mac's screen)" || bad "mac-editor" "over SSH it did not run nvim"
+[ "$(ED "$ES/nvim")" = "nvim -- a file" ] && ok "mac-editor falls back to nvim without Zed" || bad "mac-editor" "ran: $(ED "$ES/nvim")"
+[ "$(ED "$ES/vi")" = "vi -- a file" ] && ok "mac-editor falls back to vi without nvim" || bad "mac-editor" "ran: $(ED "$ES/vi")"
+G="$T/editor-git"; git init -q "$G"
+# No global or system git config: its core.editor or signing would decide instead.
+( cd "$G" && env -u GIT_EDITOR -u VISUAL -u SSH_CONNECTION GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+    PATH="$ES/writer:$PATH" EDITOR="$HOME/.local/bin/mac-editor" \
+    git -c user.name=t -c user.email=t@example.com commit -q --allow-empty ) >/dev/null 2>&1
+[ "$(git -C "$G" log -1 --format=%s 2>/dev/null)" = "from zed" ] && ok "git commit takes its message from mac-editor" || bad "mac-editor" "git commit got no message through it"
 /opt/homebrew/bin/python3 "$HOME/omarchy-mac/tests/test_browser_helpers.py" \
   && ok "Browser helpers work with a GUI PATH" || bad "browser helpers" "interpreter bootstrap regressions"
 /opt/homebrew/bin/python3 "$HOME/omarchy-mac/tests/test_mac_keys.py" \
@@ -1097,7 +1120,8 @@ if [ -f "$ZD" ]; then
 fi
 [ -z "$(ls "$HOME/.cache/zsh/" 2>/dev/null | grep -E '\.zsh\.[0-9]+$')" ] && ok "zshrc: no half-written cache files" || bad "zshrc" "temp cache files left"
 [ "$(zsh -ic 'whence -p git' 2>/dev/null | tail -1)" = /opt/homebrew/bin/git ] && ok "git is brew's (no xcrun stub)" || bad "git" "resolves to $(zsh -ic 'whence -p git' 2>/dev/null | tail -1)"
-[ "$(zsh -ic 'echo $EDITOR' 2>/dev/null | tail -1)" = nvim ] && ok "EDITOR=nvim" || bad "EDITOR" "not nvim"
+[ "$(env -u EDITOR -u SUDO_EDITOR zsh -ic 'echo $EDITOR' 2>/dev/null | tail -1)" = "$HOME/.local/bin/mac-editor" ] \
+  && ok "EDITOR is mac-editor (Zed)" || bad "EDITOR" "$(env -u EDITOR zsh -ic 'echo $EDITOR' 2>/dev/null | tail -1), want ~/.local/bin/mac-editor"
 [ "$(zsh -ic 'echo $BAT_THEME' 2>/dev/null | tail -1)" = ansi ] && ok "BAT_THEME=ansi" || bad "BAT_THEME" "not ansi"
 zsh -ic 'psql --version && pg_dump --version' >/dev/null 2>&1 \
   && ok "PostgreSQL clients are available in a dev shell" || bad "PostgreSQL clients" "psql or pg_dump missing from PATH"
@@ -1220,8 +1244,16 @@ case \$1 in
   -x) v=\$(grep "^\\.\$2=" "$UB" | tail -1 | cut -d= -f2); [ -n "\$v" ] && printf 'App.app\n/Applications/App.app\n%s\n' "\$v" || exit 1 ;;
 esac
 EOF
-printf '#!/bin/bash\necho "$*" >>"%s"\n' "$KL" >"$DS/killall"; chmod +x "$DS/defaults" "$DS/duti" "$DS/killall"
-MD() { HOME="$T/dhome" PATH="$DS:/usr/bin:/bin" ~/.local/bin/mac-defaults "$@"; }
+# File types go through mac-default-app, whose real run raises a macOS dialog
+# per type: the stub records its calls and answers yes through duti's db.
+AL="$T/default-app.log"; : >"$AL"
+cat >"$DS/mac-default-app" <<EOF
+#!/bin/bash
+echo "\$*" >>"$AL"
+b=\$1; shift; for e in "\$@"; do echo "\$e=\$b" >>"$UB"; done
+EOF
+printf '#!/bin/bash\necho "$*" >>"%s"\n' "$KL" >"$DS/killall"; chmod +x "$DS/defaults" "$DS/duti" "$DS/killall" "$DS/mac-default-app"
+MD() { HOME="$T/dhome" PATH="$DS:/usr/bin:/bin" MAC_DEFAULT_APP_BIN="$DS/mac-default-app" ~/.local/bin/mac-defaults "$@"; }
 # Docker's settings are a real JSON file (plutil, no stub), as Docker leaves it.
 DJ="$T/dhome/Library/Group Containers/group.com.docker/settings-store.json"
 mkdir -p "$(dirname "$DJ")"; echo '{"AutoStart":false}' >"$DJ"
@@ -1231,13 +1263,18 @@ MD --status >/dev/null 2>&1 && ok "--apply makes --status clean" || bad "mac-def
 grep -qx "org.m0k.transmission DownloadFolder=$T/dhome/Downloads" "$DB" && ok "--apply expands ~ in Transmission's download folder" || bad "mac-defaults" "DownloadFolder not \$HOME/Downloads"
 grep -qx "magnet=org.m0k.transmission" "$UB" && grep -qx ".torrent=org.m0k.transmission" "$UB" \
   && ok "--apply points magnet links and .torrent files at Transmission" || bad "mac-defaults" "default apps not set: $(tr '\n' ' ' <"$UB")"
+grep -qx ".json=dev.zed.Zed" "$UB" && grep -qx ".rs=dev.zed.Zed" "$UB" && grep -qx ".txt=dev.zed.Zed" "$UB" \
+  && ok "--apply points code and text files at Zed" || bad "mac-defaults" "Zed not the default for code files: $(tr '\n' ' ' <"$UB")"
+grep -q '^\.ts=' "$UB" && bad "mac-defaults" "claimed .ts, which is MPEG-TS video" || ok "--apply leaves .ts (MPEG-TS video) alone"
+[ "$(grep -c '^dev\.zed\.Zed ' "$AL")" = 1 ] && ok "Zed's file types go to one helper run (one dialog at a time)" || bad "mac-defaults" "helper runs: $(grep -c . "$AL")"
 grep -q Transmission "$KL" && bad "mac-defaults" "quit Transmission (cuts off downloads)" || ok "--apply never quits Transmission"
 grep -q Dock "$KL" && grep -q Finder "$KL" && ok "--apply restarts Dock and Finder after changing them" || bad "mac-defaults" "did not restart Dock/Finder"
 [ -d "$T/dhome/Developer" ] && ok "--apply creates ~/Developer" || bad "mac-defaults" "no ~/Developer"
 [ "$(plutil -extract MemoryMiB raw -o - "$DJ")" = 4096 ] && [ "$(plutil -extract AutoStart raw -o - "$DJ")" = false ] \
   && ok "--apply caps Docker's VM in its JSON settings, keeping the rest" || bad "mac-defaults" "Docker settings: $(cat "$DJ")"
-: >"$KL"; MD --apply >/dev/null 2>&1
+: >"$KL"; : >"$AL"; MD --apply >/dev/null 2>&1
 [ -s "$KL" ] && bad "mac-defaults" "restarts Dock/Finder with nothing to change" || ok "a second --apply changes nothing and restarts nothing"
+[ -s "$AL" ] && bad "mac-defaults" "asks again for file types already set (a dialog each)" || ok "a second --apply raises no file-type dialogs"
 # A fresh Mac runs this before brew has installed duti, or Docker has ever
 # launched (no settings file yet): it must skip, not abort.
 chmod -x "$DS/duti"; : >"$DB"; rm "$DJ"
@@ -1255,6 +1292,12 @@ for kv in "-g InitialKeyRepeat 15" "-g KeyRepeat 1" "com.apple.finder AppleShowA
 done
 [ "$(duti -d magnet 2>/dev/null)" = org.m0k.transmission ] && ok "live: magnet links open in Transmission" || bad "live handler" "magnet → $(duti -d magnet 2>&1)"
 [ "$(duti -x torrent 2>/dev/null | sed -n 3p)" = org.m0k.transmission ] && ok "live: .torrent files open in Transmission" || bad "live handler" ".torrent → $(duti -x torrent 2>&1 | sed -n 3p)"
+# A declared type (.json), a dynamic one (.rs), plain text and TypeScript.
+# Each needed a click in macOS's dialog: `mac-defaults --apply` asks again.
+for e in json rs txt tsx; do
+  [ "$(duti -x $e 2>/dev/null | sed -n 3p)" = dev.zed.Zed ] && ok "live: .$e files open in Zed" || bad "live handler" ".$e → $(duti -x $e 2>&1 | sed -n 3p) (mac-defaults --apply, then confirm the dialog)"
+done
+[ "$(duti -x ts 2>/dev/null | sed -n 3p)" != dev.zed.Zed ] && ok "live: .ts (video) does not open in Zed" || bad "live handler" ".ts opens in Zed"
 # The VM Docker actually booted, not just the file: Docker rewrites it.
 docker info >/dev/null 2>&1 && { m=$(docker info --format '{{.MemTotal}}'); [ "$m" -le $((4096*1024*1024)) ] && ok "live: Docker VM has ≤ 4 GB" || bad "live Docker" "VM has $((m>>20)) MiB, want ≤ 4096"; }
 fi

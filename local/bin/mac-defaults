@@ -39,10 +39,18 @@ com.superlogical.rex|Workspace.terminalFontPointSize|float|15|Rex font size: Oma
 com.superlogical.rex|Workspace.terminalPaddingX|float|14|Rex side padding, as in Omarchy
 com.superlogical.rex|Workspace.terminalPaddingY|float|14|Rex bottom padding, as in Omarchy'
 
-# Default apps, set with duti (from the Brewfile).
-# bundle id|URL scheme, or .extension for a file type|what it does
+# Default apps, read with duti (from the Brewfile).
+# bundle id|targets|what it does
+#   A target is a URL scheme (set with duti) or .extension for a file type,
+#   set with mac-default-app: macOS asks to confirm each file type in a
+#   dialog, which it waits for. A row may list several, space-separated.
+# Zed's row is upstream's `omarchy default editor` list of text types, as
+# macOS extensions, one per type (.yaml covers .yml, .cpp .cc, .js .mjs).
+# Left alone: .md (Obsidian), .html (the browser), .ts (MPEG-TS video in
+# IINA; a TypeScript .ts gets that type too), .csv and .log.
 HANDLERS='org.m0k.transmission|magnet|magnet links open in Transmission
-org.m0k.transmission|.torrent|.torrent files open in Transmission'
+org.m0k.transmission|.torrent|.torrent files open in Transmission
+dev.zed.Zed|.txt .json .sh .zsh .bash .py .rs .go .c .h .cpp .hpp .swift .java .kt .rb .lua .sql .toml .yaml .ini .conf .xml .css .js .jsx .tsx .tex .env|code and text files open in Zed'
 
 # `defaults read` prints booleans as 1/0
 readback() { case "$1|$2" in bool\|true) echo 1 ;; bool\|false) echo 0 ;; *) echo "${2/#\~/$HOME}" ;; esac; }
@@ -56,7 +64,7 @@ current()  {
 handler()  { case "$1" in .*) duti -x "${1#.}" 2>/dev/null | sed -n 3p ;; *) duti -d "$1" 2>/dev/null || true ;; esac; }
 
 status() {
-  local drift=0 domain key type value desc now want bundle target
+  local drift=0 domain key type value desc now want bundle targets target label wrong
   while IFS='|' read -r domain key type value desc; do
     now=$(current "$domain" "$key"); want=$(readback "$type" "$value")
     if [ "$now" = "$want" ]; then
@@ -66,12 +74,17 @@ status() {
     fi
   done <<<"$SETTINGS"
   if command -v duti >/dev/null; then
-    while IFS='|' read -r bundle target desc; do
-      now=$(handler "$target")
-      if [ "$now" = "$bundle" ]; then
-        printf '  ✓ %-24s %s\n' "$target" "$desc"
+    while IFS='|' read -r bundle targets desc; do
+      wrong=
+      for target in $targets; do
+        now=$(handler "$target")
+        [ "$now" = "$bundle" ] || wrong="$wrong, $target is ${now:-(unset)}"
+      done
+      label=$targets; [ "$label" = "${targets%% *}" ] || label="$(wc -w <<<"$targets" | tr -d ' ') file types"
+      if [ -z "$wrong" ]; then
+        printf '  ✓ %-24s %s\n' "$label" "$desc"
       else
-        printf '  ✗ %-24s %s (is %s)\n' "$target" "$desc" "${now:-(unset)}"; drift=1
+        printf '  ✗ %-24s %s (%s)\n' "$label" "$desc" "${wrong#, }"; drift=1
       fi
     done <<<"$HANDLERS"
   else
@@ -82,7 +95,7 @@ status() {
 }
 
 apply() {
-  local domain key type value desc restart=() bundle target role
+  local domain key type value desc restart=() bundle targets target types rc
   while IFS='|' read -r domain key type value desc; do
     [ "$(current "$domain" "$key")" = "$(readback "$type" "$value")" ] && continue
     value=${value/#\~/$HOME}
@@ -96,15 +109,25 @@ apply() {
     case "$domain" in com.apple.finder) restart+=(Finder) ;; com.apple.dock) restart+=(Dock) ;; esac
   done <<<"$SETTINGS"
   if command -v duti >/dev/null; then
-    while IFS='|' read -r bundle target desc; do
-      [ "$(handler "$target")" = "$bundle" ] && continue
-      # A file type needs a role; `all` covers viewer and editor.
-      case "$target" in .*) role=all ;; *) role= ;; esac
-      if duti -s "$bundle" "$target" $role 2>/dev/null; then
-        echo "set $target → $bundle ($desc)"
-      else
-        echo "skipped $target: $bundle is not installed yet"
-      fi
+    while IFS='|' read -r bundle targets desc; do
+      types=()
+      for target in $targets; do
+        [ "$(handler "$target")" = "$bundle" ] && continue
+        case "$target" in
+          .*) types+=("$target") ;;
+          *) if duti -s "$bundle" "$target" 2>/dev/null; then
+               echo "set $target → $bundle ($desc)"
+             else
+               echo "skipped $target: $bundle is not installed yet"
+             fi ;;
+        esac
+      done
+      [ ${#types[@]} -eq 0 ] && continue
+      echo "$desc: confirm each of ${#types[@]} file types in the dialog macOS shows"
+      # Its stdin is this loop's list, so give it none. It reports each type;
+      # exit 1 means some were declined or left unanswered, 3 no such app.
+      rc=0; "${MAC_DEFAULT_APP_BIN:-$HOME/.local/bin/mac-default-app}" "$bundle" "${types[@]}" </dev/null || rc=$?
+      [ $rc = 1 ] && echo "  the rest are unchanged; run mac-defaults --apply to be asked again"
     done <<<"$HANDLERS"
   else
     echo "skipped default apps: duti is not installed yet (brew bundle)"

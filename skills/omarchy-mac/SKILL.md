@@ -44,9 +44,10 @@ into `~/.config` + `~/.local/bin`.
 | `~/.config/zsh/functions.zsh` | layouts `hdl`/`hds`/`hdlm`/`hsl` (upstream's herdr layouts, on Rex panes), `ga`/`gd`, transcode wrappers |
 | `~/.local/bin/mac-wm` | window management: native tiling + Spaces settings, and the only place the native shortcuts are written down |
 | `config/launchd/com.omarchy.keyremap.plist` | login agent that reapplies the hidutil remap |
-| `~/.local/bin/mac-defaults` | the macOS preferences (key repeat, Finder hidden files + path bar + status bar, instant Dock autohide, Transmission prefs + magnet/`.torrent` handler, `~/Developer`) as one list; `--status` / `--apply` |
+| `~/.local/bin/mac-defaults` | the macOS preferences (key repeat, Finder hidden files + path bar + status bar, instant Dock autohide, Transmission prefs + magnet/`.torrent` handler, code and text files in Zed, `~/Developer`) as one list; `--status` / `--apply` |
 | `~/.config/rex/init.lua` | Rex (the terminal + multiplexer) keybindings: upstream Omarchy's herdr keys, key for key (prefix `ctrl+space`, `⌥Enter` splits, `⌃⌥` arrows focus, `⌥1-9` tabs). Its font and padding come from `mac-defaults`. Rex replaced Ghostty, herdr, cmux (Nov 2026) and tmux (Oct); don't re-add them |
-| `~/.local/bin/` | `mac`, `rex-run`, `fleet`, `macup`, `mac-keys`, `mac-keyremap`, `mac-defaults`, `mac-hook`, `transcode`, `webdl`, `weburl`, `browser-url`, `chrome-extensions`, `chromium-native-host`, `mise-install`, `agent-usage-*` |
+| `~/.config/zed/settings.json` | Zed, the default editor (`$EDITOR` is `mac-editor`: Zed with `--wait`, nvim over SSH). Zed resolves the link before saving, so its settings UI writes into the repo. `auto_update` is off: brew's greedy upgrade updates it |
+| `~/.local/bin/` | `mac`, `rex-run`, `fleet`, `macup`, `mac-keys`, `mac-keyremap`, `mac-defaults`, `mac-default-app`, `mac-editor`, `mac-hook`, `transcode`, `webdl`, `weburl`, `browser-url`, `chrome-extensions`, `chromium-native-host`, `mise-install`, `agent-usage-*` |
 
 ## Commands
 
@@ -216,8 +217,17 @@ October 2026 audit; report actual results and any unverified UI steps.
   wins on PATH.
 - **`cp -f` writes *through* a symlink** to its target instead of replacing it.
   Upstream's `copy-url/icon.png` is a symlink out of the repo; `rm` then copy.
-- **Apple-claimed file types** (`.mp4`, `.mp3`) ignore `duti` silently; macOS
-  raises one confirmation dialog per type. Don't loop over many UTIs blindly.
+- **Default-app changes for file types need a click.** On macOS 27 (Dec
+  2026) every type tried (`.json`, `.yaml`, `.rs`, `.go`) raised a dialog,
+  and nothing changed until it was answered. `duti -s` returns 0 at once with nothing changed, and fails (-50)
+  on extensions with no declared type (`.rs`, `.go`). `mac-defaults --apply`
+  sets file types through `mac-default-app` (NSWorkspace), one dialog at a
+  time, waiting up to 3 minutes for each; an unanswered dialog stays open and
+  still applies when clicked. Run it only while Alex is at the screen, and
+  never from tests (they stub it with `MAC_DEFAULT_APP_BIN`). `.ts` stays
+  IINA's: it is MPEG-TS video, and TypeScript `.ts` files resolve to it too.
+- **VS Code is gone (Dec 2026); Zed replaced it** everywhere, the work Mac
+  included. The `hdl` layout's editor pane runs `nvim`, not `$EDITOR`.
 - Some things need a human click and cannot be automated: Accessibility and
   Input Monitoring grants, system-extension approval, loading unpacked Chrome
   extensions, and any cask whose installer runs sudo. Report them as pending —

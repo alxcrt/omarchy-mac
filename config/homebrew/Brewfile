@@ -121,7 +121,7 @@ unless File.exist?("/usr/local/jamf/bin/jamf")
   cask "cursor" if brew_owns.call("Cursor")
   cask "1password" if brew_owns.call("1Password")
 end
-cask "visual-studio-code"
+cask "zed"                     # the default editor ($EDITOR via mac-editor); its config is config/zed
 cask "t3-code@nightly"        # T3 Code (Nightly) — minimal GUI for AI code agents
 cask "cleanshot"
 cask "linear"                  # issue tracker (was also listed as linear-linear, its old token)

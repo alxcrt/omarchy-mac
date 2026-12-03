@@ -109,7 +109,10 @@ alias gcad='git commit -a --amend'
 
 # ── Environment (from Omarchy default/bash/envs) ───────────────────────────
 # Upstream guards with ${EDITOR:-…}; keep that so a pre-set EDITOR wins.
-export EDITOR="${EDITOR:-nvim}"
+# mac-editor is Zed (upstream's `omarchy default editor zed`), or nvim over
+# SSH. One word, since zsh runs an unquoted $EDITOR with a space in it as a
+# single command name; a full path, so sudoedit finds it whatever its PATH.
+export EDITOR="${EDITOR:-$HOME/.local/bin/mac-editor}"
 export SUDO_EDITOR="$EDITOR"
 # Upstream points BROWSER at omarchy-launch-browser so CLIs (gh, mise) can open
 # URLs detached from the terminal; `open` is the macOS equivalent.

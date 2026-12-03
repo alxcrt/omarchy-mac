@@ -1,0 +1,67 @@
+#!/usr/bin/swift
+// mac-default-app <bundle id> <.ext>... — make an app the default for files
+// with these extensions, as Finder's Get Info > Open with > Change All does.
+// mac-defaults --apply runs it for its file-type rows.
+//
+// macOS asks the user to confirm each change in a dialog, which a script
+// cannot click. So this sets one type at a time, waits for the answer and
+// prints it. duti can't stand in: it returns 0 at once with nothing changed
+// while the dialog is still open, and fails (-50) on an extension that no
+// app declares a type for (.rs, .go), which are dynamic types.
+// Exit: 0 all set, 1 a type declined or unanswered, 2 usage, 3 app missing.
+import AppKit
+import UniformTypeIdentifiers
+
+// A line at a time even into a pipe or log, so each answer shows as it comes.
+setvbuf(stdout, nil, _IOLBF, 0)
+
+let args = Array(CommandLine.arguments.dropFirst())
+guard args.count >= 2 else {
+  FileHandle.standardError.write(Data("usage: mac-default-app <bundle id> <.ext>...\n".utf8))
+  exit(2)
+}
+let workspace = NSWorkspace.shared
+guard let app = workspace.urlForApplication(withBundleIdentifier: args[0]) else {
+  print("skipped: \(args[0]) is not installed yet")
+  exit(3)
+}
+let name = app.deletingPathExtension().lastPathComponent
+
+// The completion handler may run on any thread: hand its answer over through
+// a semaphore, and keep the main run loop turning meanwhile in case it runs there.
+final class Answer: @unchecked Sendable {
+  let done = DispatchSemaphore(value: 0)
+  var error: Error?
+}
+
+var failed = false
+for arg in args.dropFirst() {
+  let ext = arg.hasPrefix(".") ? String(arg.dropFirst()) : arg
+  guard let type = UTType(filenameExtension: ext) else {
+    print(".\(ext): no file type for it"); failed = true; continue
+  }
+  // Extensions can share a type (.yaml and .yml): skip one already done, so
+  // it raises no second dialog.
+  if workspace.urlForApplication(toOpen: type)?.standardizedFileURL == app.standardizedFileURL {
+    print(".\(ext) already opens in \(name)"); continue
+  }
+  let answer = Answer()
+  workspace.setDefaultApplication(at: app, toOpen: type) { error in
+    answer.error = error
+    answer.done.signal()
+  }
+  let deadline = Date().addingTimeInterval(180)
+  var answered = false
+  while !answered && Date() < deadline {
+    answered = answer.done.wait(timeout: .now()) == .success
+    if !answered { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+  }
+  if !answered {
+    print(".\(ext): no answer within 3 minutes (its dialog stays open)"); failed = true
+  } else if let error = answer.error {
+    print(".\(ext): not changed (\(error.localizedDescription))"); failed = true
+  } else {
+    print(".\(ext) → \(name)")
+  }
+}
+exit(failed ? 1 : 0)

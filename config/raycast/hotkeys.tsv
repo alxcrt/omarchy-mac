@@ -1,12 +1,13 @@
 # Desired Raycast assignments. Set in Settings > Shortcuts; files do not register them.
 # Verified in Raycast UI on 2026-10-18; Hyper+P → 1Password on 2026-10-26. Re-check after importing/resetting app settings.
+# Hyper+E → Zed is not set yet (2026-12-03): it opened VS Code, which is uninstalled.
 ⌘Space	Raycast launcher
 Hyper+V	Clipboard History
 Hyper+B	Helium browser
 Hyper+T	Rex terminal
 Hyper+A	ChatGPT
 Hyper+C	Claude
-Hyper+E	Visual Studio Code
+Hyper+E	Zed
 Hyper+L	Linear
 Hyper+P	1Password
 Hyper+M	IINA

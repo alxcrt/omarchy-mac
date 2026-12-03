@@ -24,7 +24,7 @@ Caps Lock is Escape and the right ⌘ is ⌥, remapped by hidutil (`mac-keyremap
 | `Hyper+T` | Rex terminal |
 | `Hyper+A` | ChatGPT |
 | `Hyper+C` | Claude |
-| `Hyper+E` | Visual Studio Code |
+| `Hyper+E` | Zed |
 | `Hyper+L` | Linear |
 | `Hyper+P` | 1Password |
 | `Hyper+M` | IINA |

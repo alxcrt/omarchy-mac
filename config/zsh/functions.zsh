@@ -443,7 +443,9 @@ hdl() {
   fi
 
   _rex_run "$ai_pane" "$ai"
-  _rex_run "$editor_pane" "${EDITOR:-nvim} ."
+  # nvim, not $EDITOR: Zed (mac-editor) opens a window and would leave this
+  # pane waiting on it. hds already runs nvim.
+  _rex_run "$editor_pane" "nvim ."
 }
 
 # hds — editor + diff watch + terminal + opencode

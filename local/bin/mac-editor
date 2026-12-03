@@ -1,0 +1,15 @@
+#!/bin/bash
+# mac-editor [file...] — the default editor, which $EDITOR and $SUDO_EDITOR
+# name: Zed, waiting until the files' tabs are closed, since git commit,
+# sudoedit, crontab -e and Ctrl+G in Claude Code or Codex read the file back
+# when the editor exits. The macOS port of upstream's `omarchy default editor
+# zed` with EDITOR="omarchy-launch-editor --inline".
+#
+# Zed opens a window on this Mac's own screen, so an SSH session (nobody at
+# that screen) or a Mac without Zed edits in the terminal instead: nvim, or vi
+# where PATH has no nvim either, as upstream gives way to vi without a display.
+if [ -z "${SSH_CONNECTION:-}" ] && command -v zed >/dev/null 2>&1; then
+  exec zed --wait -- "$@"
+fi
+command -v nvim >/dev/null 2>&1 && exec nvim -- "$@"
+exec vi -- "$@"

@@ -39,6 +39,13 @@ automatically installed on macOS. Keep this file current when scope changes.
   prints the short guide. Quicklink/Snippet imports and extra Store extensions
   are optional. Existing extension cleanup and aliases remain in-app steps.
   The earlier 16 individual launchers remain under `config/raycast/optional`.
+- **Zed (Dec 3)**: reassign Raycast's **Hyper+E** to Zed (Settings >
+  Shortcuts; it opened VS Code, now uninstalled). Code and text files open in
+  Zed only after macOS's dialog for each type is confirmed: run
+  `mac-defaults --apply` at the screen and click to use Zed in each dialog
+  (`mac-defaults --status` lists the types still pending). On the work Mac,
+  uninstall VS Code too (`brew uninstall --zap --cask visual-studio-code`):
+  the Brewfile no longer declares it, so `test.sh brew` flags it there.
 - **Raycast hotkeys**: assign only frequently used actions. Keep the existing
   hidutil mapping and avoid Rex's ⌥ keys, ⌃←/→ (word movement) and
   Control-number/Mission Control conflicts. No new Hyper mapping is needed for the default menu.
@@ -58,6 +65,19 @@ lock would stay custom anyway); keep `install.sh` links over GNU stow;
 hosted service).
 
 ## Done (newest first)
+
+- **Zed replaced VS Code (Dec 3)** in the shared Brewfile (Alex chose the
+  work Mac too); on mac14 VS Code was uninstalled with `--zap` (its 2.5 GB of
+  settings and extensions went to the Trash). Brew's autoremove also took the
+  orphaned `openssl@3` and `icu4c@78`; `openssl@4` and `icu4c@79` serve every
+  formula, and nothing in mise's installs linked the old ones. Zed's settings
+  are linked from `config/zed` (Alex's March settings without their agent block, which named an old
+  Sonnet model;
+  `auto_update` off so brew alone updates it; the Nerd Font in its terminal).
+  `$EDITOR` is `mac-editor`: Zed with `--wait`, as upstream's
+  `omarchy default editor zed` sets it, nvim over SSH. `hdl` keeps nvim in
+  its pane. File types go through `mac-default-app`, since duti can't wait
+  for macOS's confirmation dialog or set undeclared types.
 
 - Nov 13 macup lock: brew's 1password-cli upgrade left `op daemon` holding
   macup's inherited lock fd, refusing every run ("held by: op daemon").

@@ -25,6 +25,8 @@ link config/starship.toml      .config/starship.toml
 link config/zsh/functions.zsh  .config/zsh/functions.zsh
 link config/btop/btop.conf     .config/btop/btop.conf
 link config/opencode/opencode.jsonc .config/opencode/opencode.jsonc
+# Zed resolves the link before saving, so its settings UI writes into the repo.
+link config/zed/settings.json  .config/zed/settings.json
 link config/git/config         .config/git/config
 # Only init.lua: Rex owns and rewrites ssh_config in the same folder.
 link config/rex/init.lua       .config/rex/init.lua
@@ -116,8 +118,9 @@ brew bundle --file="$HOME/.config/homebrew/Brewfile" || true
 
 section "Applying macOS defaults"
 # Key repeat, Finder hidden files/path bar/status bar, instant Dock autohide,
-# Transmission's prefs + magnet/.torrent handler, ~/Developer. After the
-# Brewfile, since the default apps need duti and Transmission installed.
+# Transmission's prefs + magnet/.torrent handler, code and text files in Zed
+# (macOS shows a dialog to confirm each file type), ~/Developer. After the
+# Brewfile, since the default apps need duti, Transmission and Zed installed.
 "$HOME/.local/bin/mac-defaults" --apply
 
 section "Reconciling mise layer"

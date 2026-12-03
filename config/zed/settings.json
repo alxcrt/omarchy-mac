@@ -1,0 +1,39 @@
+// Zed settings, linked from ~/omarchy-mac/config/zed/settings.json.
+// Changes made in Zed's own settings UI are written through the link.
+{
+  // Homebrew updates Zed (macup runs `brew upgrade --greedy`); Zed's own
+  // updater would leave brew's record of the cask behind.
+  "auto_update": false,
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  "base_keymap": "VSCode",
+  "vim_mode": true,
+  "session": {
+    "trust_all_worktrees": true
+  },
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  // Omarchy's terminal font, as in Rex: `ls` (eza --icons) prints Nerd Font glyphs.
+  "terminal": {
+    "font_family": "JetBrainsMono Nerd Font"
+  },
+  "theme": {
+    "mode": "system",
+    "light": "Ayu Light",
+    "dark": "Tokyo Night"
+  },
+  "icon_theme": {
+    "mode": "system",
+    "light": "Zed (Default)",
+    "dark": "Catppuccin Frappé"
+  },
+  // Installed on first launch: the theme and icons above, and Swift support
+  // (VS Code had the Swift extension; Python and C/C++ are built into Zed).
+  "auto_install_extensions": {
+    "tokyo-night": true,
+    "catppuccin-icons": true,
+    "swift": true
+  }
+}

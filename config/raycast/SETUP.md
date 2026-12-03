@@ -56,7 +56,7 @@ in Raycast Settings → Shortcuts after reinstalling or importing app settings.
 | `Hyper+B` | Helium, the current default browser |
 | `Hyper+T` | Rex (reassign: it opened Ghostty) |
 | `Hyper+A` / `Hyper+C` | ChatGPT / Claude |
-| `Hyper+E` / `Hyper+L` | VS Code / Linear (Linear retained) |
+| `Hyper+E` / `Hyper+L` | Zed (reassign: it opened VS Code) / Linear |
 | `Hyper+P` / `Hyper+M` | 1Password / IINA |
 | `Hyper+O` | Omarchy menu |
 | `Hyper+K` | Omarchy Keybindings |
