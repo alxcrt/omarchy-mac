@@ -247,6 +247,11 @@ October 2026 audit; report actual results and any unverified UI steps.
   dialog shows once and a reinstall clears the entry. The real fix is per app:
   `mas uninstall <id> && mas get <id>` under the signed-in account. Don't run
   `mas update` to "reproduce" it: each run pops the dialogs on the user's screen.
+- **`brew bundle check` reports on stderr**, so a check that reads only
+  stdout always passes. `test.sh brew` runs it with `--no-upgrade` (a cask
+  that updates itself is ahead of brew's record by design) and judges it by
+  its exit status. It catches the reverse of the undeclared check: something
+  declared that is missing, which `macup` never restores.
 - **A renamed cask keeps its old token as a Caskroom symlink**
   (`cursor -> grok-build-app`, `linear-linear -> linear`): brew's marker
   that the migration ran. It is an alias, not a second install, so
