@@ -1181,6 +1181,16 @@ undeclared=$(brew list --cask -1 2>/dev/null | while read -r c; do
   grep -qE "^\s*cask\s+\"([^\"]*/)?$c\"" ~/.config/homebrew/Brewfile || echo "$c"; done)
 [ -z "$undeclared" ] && ok "every installed cask is in the Brewfile" \
   || bad "Brewfile" "cask installed but undeclared: $(echo $undeclared)"
+# And the other way: everything the Brewfile declares is tapped and installed.
+# macup only upgrades what is there, so a lost formula or tap stayed lost
+# (meta/fb and meta-ads, found Dec 2026). --no-upgrade: casks that update
+# themselves run ahead of brew's record by design, which macup reconciles.
+# Judged by its exit status; it lists what is missing on stderr.
+if out=$(brew bundle check --no-upgrade --verbose --file="$HOME/.config/homebrew/Brewfile" 2>&1); then
+  ok "everything the Brewfile declares is installed"
+else
+  bad "Brewfile" "declared but missing: $(printf '%s\n' "$out" | sed -n 's/^→ //p' | tr '\n' ' ')"
+fi
 # Root-owned apps are not brew's: a cask whose /Applications copy this user
 # does not own must not resolve into the bundle (it fails every run on
 # `sudo chgrp`); one that is missing or user-owned must. Assert on what the

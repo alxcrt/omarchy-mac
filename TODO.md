@@ -65,6 +65,17 @@ hosted service).
 
 ## Done (newest first)
 
+- **Brewfile drift (Dec 3)**: `meta/fb` and `meta-ads` were declared but gone
+  from this Mac, and nothing noticed: `test.sh brew` only flagged undeclared
+  installs, and `macup` upgrades what is there without reinstalling what is
+  missing. Re-tapped, trusted and installed (`meta-ads` 1.3.1); `test.sh brew`
+  now also runs `brew bundle check --no-upgrade`. LinearMouse 0.13's own
+  schema migration of its config is committed. Left as they are: the `claude`
+  and `t3-code@nightly` casks, which update themselves and run ahead of brew's
+  record (upgrading through brew quits Claude, which was running a Claude
+  Code session, and swaps T3 Code's bundle under a running app; `macup`
+  reconciles both when neither is in use).
+
 - **Cursor is Grok Build (Dec 3)**: Homebrew renamed the `cursor` cask to
   `grok-build-app` (app `Grok Build.app`, still linking `cursor`), and this
   Mac had already migrated, leaving `Caskroom/cursor` as brew's symlink
