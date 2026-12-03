@@ -40,10 +40,9 @@ automatically installed on macOS. Keep this file current when scope changes.
   are optional. Existing extension cleanup and aliases remain in-app steps.
   The earlier 16 individual launchers remain under `config/raycast/optional`.
 - **Zed (Dec 3)**: reassign Raycast's **Hyper+E** to Zed (Settings >
-  Shortcuts; it opened VS Code, now uninstalled). Code and text files open in
-  Zed only after macOS's dialog for each type is confirmed: run
-  `mac-defaults --apply` at the screen and click to use Zed in each dialog
-  (`mac-defaults --status` lists the types still pending). On the work Mac,
+  Shortcuts; it opened VS Code, now uninstalled). On a new Mac, code and text
+  files open in Zed only once macOS's dialog for each type is confirmed:
+  `mac-defaults --apply` raises them one at a time. On the work Mac,
   uninstall VS Code too (`brew uninstall --zap --cask visual-studio-code`):
   the Brewfile no longer declares it, so `test.sh brew` flags it there.
 - **Raycast hotkeys**: assign only frequently used actions. Keep the existing
@@ -77,7 +76,9 @@ hosted service).
   `$EDITOR` is `mac-editor`: Zed with `--wait`, as upstream's
   `omarchy default editor zed` sets it, nvim over SSH. `hdl` keeps nvim in
   its pane. File types go through `mac-default-app`, since duti can't wait
-  for macOS's confirmation dialog or set undeclared types.
+  for macOS's confirmation dialog or set undeclared types. All 29 types were
+  confirmed on mac14, and `git commit` through `mac-editor` waited for
+  Zed's tab to close, then exited 0.
 
 - Nov 13 macup lock: brew's 1password-cli upgrade left `op daemon` holding
   macup's inherited lock fd, refusing every run ("held by: op daemon").
