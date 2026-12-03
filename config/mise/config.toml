@@ -10,6 +10,12 @@ minimum_release_age = "0"
 # codex session executes from. mise's auto-prune did, 24h after each upgrade.
 # macup prunes instead, skipping any version a live process has open.
 upgrade.auto_prune = false
+# CPython from python-build-standalone only: it bundles its own OpenSSL. A
+# source build links Homebrew's OpenSSL keg instead, crossing the two layers:
+# on 3 Dec 2026 brew replaced openssl@3 with openssl@4, removed the keg, and
+# mise's compiled 3.15.2 lost `import ssl`. With this off, a CPython release
+# that has no standalone build yet fails to install loudly instead.
+python.compile = false
 
 [tools]
 # Runtimes
