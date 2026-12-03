@@ -247,6 +247,11 @@ October 2026 audit; report actual results and any unverified UI steps.
   dialog shows once and a reinstall clears the entry. The real fix is per app:
   `mas uninstall <id> && mas get <id>` under the signed-in account. Don't run
   `mas update` to "reproduce" it: each run pops the dialogs on the user's screen.
+- **A renamed cask keeps its old token as a Caskroom symlink**
+  (`cursor -> grok-build-app`, `linear-linear -> linear`): brew's marker
+  that the migration ran. It is an alias, not a second install, so
+  `test.sh brew` skips symlinks. Never `brew uninstall` the old token: brew
+  resolves it to the new cask and removes the app.
 - **An app deleted by hand leaves brew's cask record behind.** brew then
   lists it as outdated on every `--greedy` run and never fixes it (zed and
   betterdisplay did this). `brew uninstall --cask <c>` clears the record. The
@@ -293,8 +298,8 @@ October 2026 audit; report actual results and any unverified UI steps.
 - **Never run two brew bundles at once.** A second run collides with the
   first's download locks and both report spurious failures. Check
   `pgrep -fl brew` before assuming a bundle died.
-- **Root-owned apps are not brew's** (Cursor, 1Password and Docker
-  here, also on this non-Jamf Mac). A Jamf/MDM pkg, a sudo installer or the
+- **Root-owned apps are not brew's** (Grok Build, formerly Cursor,
+  1Password and Docker here, also on this non-Jamf Mac). A Jamf/MDM pkg, a sudo installer or the
   app's own updater (Docker's, Oct 2026) leaves them `root:wheel`, and brew
   then dies on `sudo chgrp` ("Operation not permitted") on every install and
   greedy upgrade, failing the whole `brew bundle`. The Brewfile's `brew_owns`

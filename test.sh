@@ -1174,7 +1174,10 @@ undeclared=$(brew leaves --installed-on-request 2>/dev/null | while read -r f; d
   grep -qE "^\s*brew\s+\"([^\"]*/)?${f##*/}\"" ~/.config/homebrew/Brewfile || echo "$f"; done)
 [ -z "$undeclared" ] && ok "every hand-installed formula is in the Brewfile" \
   || bad "Brewfile" "installed but undeclared: $(echo $undeclared)"
+# A renamed cask leaves its old token in the Caskroom as a symlink to the new
+# one (brew's migration marker): an alias, not a second install.
 undeclared=$(brew list --cask -1 2>/dev/null | while read -r c; do
+  [ -L "$(brew --prefix)/Caskroom/$c" ] && continue
   grep -qE "^\s*cask\s+\"([^\"]*/)?$c\"" ~/.config/homebrew/Brewfile || echo "$c"; done)
 [ -z "$undeclared" ] && ok "every installed cask is in the Brewfile" \
   || bad "Brewfile" "cask installed but undeclared: $(echo $undeclared)"
@@ -1184,7 +1187,7 @@ undeclared=$(brew list --cask -1 2>/dev/null | while read -r c; do
 # Brewfile resolves to, in both directions.
 resolved=$(brew bundle list --cask --file="$HOME/.config/homebrew/Brewfile" 2>/dev/null)
 casks=$(brew list --cask -1 2>/dev/null)
-for pair in "cursor:Cursor" "1password:1Password" "docker-desktop:Docker"; do
+for pair in "grok-build-app:Grok Build" "1password:1Password" "docker-desktop:Docker"; do
   c=${pair%%:*}; app="/Applications/${pair#*:}.app"
   listed=0; echo "$resolved" | grep -qx "$c" && listed=1
   if [ -e "$app" ] && [ "$(stat -f %u "$app")" != "$(id -u)" ]; then

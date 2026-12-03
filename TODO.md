@@ -65,6 +65,15 @@ hosted service).
 
 ## Done (newest first)
 
+- **Cursor is Grok Build (Dec 3)**: Homebrew renamed the `cursor` cask to
+  `grok-build-app` (app `Grok Build.app`, still linking `cursor`), and this
+  Mac had already migrated, leaving `Caskroom/cursor` as brew's symlink
+  marker. The Brewfile declares `grok-build-app` behind the same root-owned
+  and Jamf guards, and `test.sh brew` treats Caskroom symlinks as rename
+  aliases. A root-owned `/usr/local/bin/cursor` from Cursor's own shell-command
+  install still points at the gone `Cursor.app`; it is shadowed by brew's
+  `cursor`, and removing it needs `sudo rm /usr/local/bin/cursor`.
+
 - **Zed replaced VS Code (Dec 3)** in the shared Brewfile (Alex chose the
   work Mac too); on mac14 VS Code was uninstalled with `--zap` (its 2.5 GB of
   settings and extensions went to the Trash). Brew's autoremove also took the

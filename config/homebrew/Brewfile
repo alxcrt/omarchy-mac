@@ -115,10 +115,12 @@ cask "localsend"
 cask "tailscale-app"           # mesh VPN (menu-bar app; ships its own CLI)
 cask "transmission"            # replaced qbittorrent (Gatekeeper-deprecated, disabled 2026-09-01)
 cask "raycast"                 # launcher
-# Cursor and 1Password: also skipped on a Jamf-managed Mac (the work Mac), even
-# before Jamf has installed them, since Jamf owns them there.
+# Grok Build and 1Password: also skipped on a Jamf-managed Mac (the work Mac),
+# even before Jamf has installed them, since Jamf owns them there.
 unless File.exist?("/usr/local/jamf/bin/jamf")
-  cask "cursor" if brew_owns.call("Cursor")
+  # Cursor, renamed Grok Build (Dec 2026): the cask was "cursor", the app
+  # Cursor.app. It still links the `cursor` command, and adds `grok-build`.
+  cask "grok-build-app" if brew_owns.call("Grok Build")
   cask "1password" if brew_owns.call("1Password")
 end
 cask "zed"                     # the default editor ($EDITOR via mac-editor); its config is config/zed
