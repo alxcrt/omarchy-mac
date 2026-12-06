@@ -51,7 +51,7 @@ Caps Lock is Escape and the right ⌘ is ⌥, remapped by hidutil (`mac-keyremap
 | `⌃ ↑` | Mission Control — add Desktops here with + |
 | `drag window to top edge` | then drop onto a Desktop to move it |
 
-## Browser extensions (inside Chrome)
+## Browser extensions (Helium / Chromium browsers)
 
 | Keys | Action |
 |---|---|

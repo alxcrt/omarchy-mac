@@ -48,12 +48,13 @@ automatically installed on macOS. Keep this file current when scope changes.
 - **Raycast hotkeys**: assign only frequently used actions. Keep the existing
   hidutil mapping and avoid Rex's ⌥ keys, ⌃←/→ (word movement) and
   Control-number/Mission Control conflicts. No new Hyper mapping is needed for the default menu.
-- **After merging the Omarchy 4.6 sync**: run `~/omarchy-mac/install.sh --links && chrome-extensions sync`
-  so Helium receives its `NativeMessagingHosts` manifests (`com.omarchy.copy_url.json`
-  and `com.omarchy.ytdlp.json`), then in Helium (`chrome://extensions`) load
-  `copy-url` (and reload `yt-dlp` from `~/.config/omarchy-mac/extensions`).
-  Uninstall the dropped font cask on existing Macs (`brew uninstall --cask font-ia-writer-duo`)
-  so `test.sh brew` stays green.
+- **Helium extensions (Dec 7)**: native messaging hosts are synced on mac14,
+  and `Download Video` is already loaded. Open `chrome://extensions` in Helium
+  (or run `chrome-extensions install`) to load `copy-url` and reload `yt-dlp`
+  from `~/.config/omarchy-mac/extensions`, then verify with
+  `chrome-extensions verify`. On other Macs (e.g. work Mac), also run
+  `brew uninstall --cask font-ia-writer-duo` after pulling so `test.sh brew`
+  stays green.
 
 ## Queued
 
