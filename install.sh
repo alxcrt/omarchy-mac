@@ -76,9 +76,10 @@ link skills/omarchy-mac/SKILL.md .codex/skills/omarchy-mac/SKILL.md
 # --zap, installers appending to .zshrc, or editors that write via rename).
 [ "${1:-}" = "--links" ] && exit 0
 
-section "Staging the browser extensions"
-# Real copies (Chrome resolves icons relative to the folder), refreshed from
-# the repo every run; Chrome picks them up on its next reload or restart.
+section "Staging browser extensions and native messaging hosts"
+# Real copies (Chromium resolves icons relative to the folder) plus native
+# messaging host manifests for every installed Chromium-family browser (Helium,
+# Chrome, Chromium, Brave, Vivaldi). Reload in chrome://extensions after updates.
 "$HOME/.local/bin/chrome-extensions" sync
 
 section "Installing the modifier-remap login agent"

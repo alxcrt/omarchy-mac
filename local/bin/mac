@@ -12,6 +12,7 @@ case "$cmd" in
 
   dl|download) exec webdl "$@" ;;
   url)         exec weburl "$@" ;;
+  extensions)  exec chrome-extensions "$@" ;;
   transcode)   exec transcode "$@" ;;
 
   keys)        exec mac-keys "$@" ;;
@@ -83,6 +84,7 @@ mac — Omarchy-style flows on macOS
 
   mac dl [url]            download video on the selected browser page -> ~/Movies
   mac url                 copy the selected browser tab URL
+  mac extensions [cmd]    stage, verify or install browser extensions + native hosts
   mac transcode <f> <fmt> [quality]   mp4 | gif | jpg | png
 
   mac term <cmd>          open a new Rex tab running <cmd>

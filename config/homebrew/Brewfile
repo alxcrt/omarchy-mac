@@ -38,12 +38,12 @@ brew "zsh-syntax-highlighting"  # command colouring (zshrc)
 brew "neovim"
 brew "lazygit"
 brew "lazydocker"
-brew "dua-cli"
+brew "dua-cli"      # disk usage TUI (macOS counterpart to upstream 4.6's disktree-bin)
 brew "tlrc"         # tldr
 brew "yt-dlp"
 brew "imagemagick"
 brew "ffmpeg"
-brew "gifski"       # high-quality GIF encoder (Omarchy 3.8 gif transcoding)
+brew "gifski"       # high-quality GIF encoder (kept for `transcode` GIFs; upstream moved to ffmpeg palettegen)
 brew "wget"
 brew "mise"         # dev-tooling layer manager
 brew "pam-reattach"  # Touch ID for sudo in detached sessions (multiplexer servers, tmux, screen)
@@ -159,7 +159,7 @@ cask "dbeaver-community"       # database browser for local and remote developme
 cask "keka"                    # native archive app; extracts RAR, creates ZIP/7z
 cask "linearmouse"             # open-source per-device scrolling: mouse (MX Master 3S) traditional, trackpad natural; config/linearmouse
 cask "font-jetbrains-mono-nerd-font"
-cask "font-ia-writer-duo"
+# font-ia-writer-duo dropped (upstream Omarchy 4.6 removed ttf-ia-writer).
 cask "crmne/tap/spotifast"     # native Spotify client (spotifast.rocks)
 
 # NOTE: claude-code, codex (casks) and gh (formula) intentionally omitted —

@@ -10,6 +10,9 @@ minimum_release_age = "0"
 # codex session executes from. mise's auto-prune did, 24h after each upgrade.
 # macup prunes instead, skipping any version a live process has open.
 upgrade.auto_prune = false
+# Upstream Omarchy 4.6 (etc/mise/conf.d/omarchy.toml): skip re-evaluating
+# hook-env on rapid idle prompts; cd and MISE_ENV changes still refresh at once.
+hook_env.cache_ttl = "5s"
 # CPython from python-build-standalone only: it bundles its own OpenSSL. A
 # source build links Homebrew's OpenSSL keg instead, crossing the two layers:
 # on 3 Dec 2026 brew replaced openssl@3 with openssl@4, removed the keg, and
@@ -91,11 +94,12 @@ copilot = "latest"               # GitHub Copilot CLI
 # hunk: the diff viewer hds runs in its diff pane (`hunk diff --watch`).
 hunk = "latest"
 
-# The rest of upstream Omarchy's agent CLIs (etc/mise/conf.d/omarchy-tools.toml,
-# Oct 2026), lazy as upstream ships them: declared, but nothing downloads until
-# the command is first run (lazy_bins names the command where mise has no
-# registry metadata). Each was trial-installed on macOS arm64 first.
-# Upstream's devin and kiro-cli are left out: their http: URLs are Linux-only.
+# The rest of upstream Omarchy's agent CLIs (upstream 4.6 moved them from
+# omarchy-tools.toml to Arch packages in bin/omarchy-install-ai-cli; on macOS
+# mise owns all dev/AI CLIs so one manager stays per layer). Declared lazy so
+# nothing downloads until the command is first run (lazy_bins names the command
+# where mise has no registry metadata). Upstream dropped kiro-cli and
+# command-code in 4.6; devin stays out because its http: URLs are Linux-only.
 amp = { version = "latest", lazy = true, lazy_bins = ["amp"] }                     # Sourcegraph's Amp
 cursor-agent = { version = "latest", lazy = true }            # Cursor's CLI agent
 qwen = { version = "latest", lazy = true }                    # Qwen Code
@@ -103,7 +107,6 @@ muse = { version = "latest", lazy = true }
 ori = { version = "latest", lazy = true }                     # OpenRouter's agent
 "npm:@kilocode/cli" = { version = "latest", lazy = true, lazy_bins = ["kilo"] }
 "npm:@moonshot-ai/kimi-code" = { version = "latest", lazy = true, lazy_bins = ["kimi"] }
-"npm:command-code" = { version = "latest", lazy = true, lazy_bins = ["commandcode"] }
 "npm:freebuff" = { version = "latest", lazy = true, lazy_bins = ["freebuff"] }
 # Low-download approvals, checked Oct 26 (npm's stats read 0 for both): dsh is
 # DeepSeek's own (deepseek.com maintainer, deepseek-ai/deepseek-harness);

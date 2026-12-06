@@ -13,7 +13,8 @@ fi
 
 # macOS: upstream has a kitty-image branch; Rex uses the bat preview.
 alias ff="fzf --preview 'bat --style=numbers --color=always {}'"
-alias eff='$EDITOR "$(ff)"'
+unalias eff 2>/dev/null || true
+eff() { local file; file=$(ff) && [[ -n $file ]] && $EDITOR "$file" "$@"; }
 
 # sff <destination> — pick a recent file with fzf and scp it somewhere.
 # macOS: BSD find has no -printf, so use GNU find (findutils) when present,
@@ -59,6 +60,7 @@ alias ....='cd ../../..'
 alias c='opencode --auto'
 alias cx='printf "\033[2J\033[3J\033[H" && claude --permission-mode auto'
 alias cy='codex --approve-for-me'
+alias ca='agy --dangerously-skip-permissions'
 alias d='docker'
 alias r='rails'
 # Rex replaces tmux here, so the dev-layout shortcuts drive hdl (Rex panes), not tdl.
@@ -74,8 +76,9 @@ alias up='macup'
 
 # Upstream's `a='omarchy-agent --inline'` launches the *configured default*
 # coding agent, each with its own spelling of "don't stop to ask"
-# (bin/omarchy-agent). There's no omarchy-agent here, so `a` reads the choice
-# from OMARCHY_AGENT: claude|codex|opencode|grok|omp|hermes|crush|agy|copilot|pi.
+# (bin/omarchy-agent, synced with v4.6.0). There's no omarchy-agent here, so `a`
+# reads OMARCHY_AGENT (claude|codex|opencode|grok|omp|hermes|crush|agy|copilot|
+# cursor-agent|muse|ori|kimi|qwen|kilo|amp|dsh|devin|pi|mcode|freebuff).
 # Like upstream, a launch from $HOME starts in the work dir (~/Developer here,
 # ~/Work upstream): agents won't remember trust for $HOME and re-ask every
 # session. A subshell, so the calling shell stays where it was, as it does
@@ -84,16 +87,25 @@ export OMARCHY_AGENT="${OMARCHY_AGENT:-claude}"
 a() {
   local -a cmd
   case ${OMARCHY_AGENT:-claude} in
-    claude)   cmd=(claude --permission-mode auto) ;;
-    codex)    cmd=(codex --approve-for-me) ;;
-    opencode) cmd=(opencode --auto) ;;
-    grok)     cmd=(grok --permission-mode bypassPermissions) ;;
-    omp)      cmd=(omp --auto-approve) ;;
-    hermes)   cmd=(hermes --yolo) ;;
-    crush)    cmd=(crush --yolo) ;;
-    agy)      cmd=(agy --dangerously-skip-permissions) ;;
-    copilot)  cmd=(copilot --allow-all) ;;
-    *)        cmd=("$OMARCHY_AGENT") ;;   # pi and others have nothing to skip
+    claude)       cmd=(claude --permission-mode auto) ;;
+    codex)        cmd=(codex --approve-for-me) ;;
+    opencode)     cmd=(opencode --auto) ;;
+    grok)         cmd=(grok --permission-mode bypassPermissions) ;;
+    omp)          cmd=(omp --auto-approve) ;;
+    hermes)       cmd=(hermes --yolo) ;;
+    crush)        cmd=(crush --yolo) ;;
+    agy)          cmd=(agy --dangerously-skip-permissions) ;;
+    copilot)      cmd=(copilot --allow-all) ;;
+    cursor-agent) cmd=(cursor-agent --yolo --trust) ;;
+    muse)         cmd=(muse --approval-mode never) ;;
+    ori)          cmd=(ori code) ;;
+    kimi)         cmd=(kimi --yolo) ;;
+    qwen)         cmd=(qwen --yolo) ;;
+    kilo)         cmd=(kilo --auto) ;;
+    amp)          cmd=(amp --dangerously-allow-all) ;;
+    dsh)          cmd=(env DSH_PERMISSION_MODE=danger-full-access dsh web) ;;
+    devin)        cmd=(devin --permission-mode dangerous --respect-workspace-trust false) ;;
+    *)            cmd=("$OMARCHY_AGENT") ;;   # pi, mcode, freebuff have no prompt to skip
   esac
   (
     [[ $PWD == "$HOME" && -d $HOME/Developer ]] && builtin cd "$HOME/Developer"

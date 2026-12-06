@@ -59,8 +59,12 @@ def notify(title, text, path=None):
         sys.stderr.write("notify failed: %s\n" % r.stderr.decode(errors="replace"))
 
 
-# Extension IDs are stable because each manifest.json pins a "key".
-COPY_URL_EXT = "bgpiichlckmfanooecilcjemknkcpngb"
+# Extension IDs are stable because each manifest.json pins a "key" (unpacked)
+# or signs a CRX (upstream Omarchy 4.6).
+COPY_URL_EXTS = (
+    "bgpiichlckmfanooecilcjemknkcpngb",
+    "aakndbfnmnahdggmjaipjfobeemaelkm",
+)
 
 
 def stream_download(url):
@@ -111,7 +115,7 @@ def do_action(msg):
 def main():
     argv = " ".join(sys.argv[1:])
     # Allow an explicit mode for manual testing; otherwise infer from the origin.
-    if "copy-url" in sys.argv[1:] or COPY_URL_EXT in argv:
+    if "copy-url" in sys.argv[1:] or any(eid in argv for eid in COPY_URL_EXTS):
         mode = "copy-url"
     else:
         mode = "ytdlp"

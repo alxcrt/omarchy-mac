@@ -12,20 +12,21 @@ unalias ga gd 2>/dev/null || true
 compress() { tar -czf "${1%/}.tar.gz" "${1%/}"; }
 
 # ── Git worktrees ──────────────────────────────────────────────────────────
-# ga <branch> — add a worktree as ../<repo>--<branch> and cd into it
+# ga <branch> — add a worktree as ../<repo>--<branch-slug> and cd into it
 ga() {
-  if [[ -z "$1" ]]; then
+  if [[ -z $1 ]]; then
     echo "Usage: ga [branch name]"
     return 1
   fi
 
   local branch="$1"
-  local base="$(basename "$PWD")"
-  local wt_path="../${base}--${branch}"
+  local base="${PWD##*/}"
+  local slug="${branch//\//-}"
+  local wt_path="../${base}--${slug}"
 
-  git worktree add -b "$branch" "$wt_path"
+  git worktree add -b "$branch" "$wt_path" || return 1
   mise trust "$wt_path"
-  cd "$wt_path"
+  cd "$wt_path" || return 1
 }
 
 # gd — remove the worktree you are standing in, and its branch.
@@ -498,12 +499,19 @@ hdlm() {
   done
 }
 
-# hsl <pane_count> <command> — swarm grid, same command in every pane
+# hsl <pane_count> <command...> — swarm grid, same command in every pane
 hsl() {
-  [[ -z $1 || -z $2 ]] && { echo "Usage: hsl <pane_count> <command>"; return 1; }
+  [[ ! $1 =~ ^[1-9][0-9]*$ || -z $2 ]] && { echo "Usage: hsl <pane_count> <command>"; return 1; }
   [[ -z $REX_BLOCK ]] && { echo "You must start Rex to use hsl."; return 1; }
 
-  local count="$1" cmd="$2"
+  local count="$1"
+  shift
+  local cmd
+  if (( $# == 1 )); then
+    cmd="$1"
+  else
+    cmd="${(j: :)${(q)@}}"
+  fi
   local current_dir="${PWD}"
   local -a columns panes
   local cols=1 k col index rows j last pane

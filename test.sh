@@ -87,6 +87,7 @@ check_alias() {
 }
 check_alias c 'opencode --auto'
 check_alias cy 'codex --approve-for-me'
+check_alias ca 'agy --dangerously-skip-permissions'
 # Upstream's h='herdr' is left out: Rex replaced herdr here.
 check_alias d 'docker'
 check_alias r 'rails'
@@ -100,7 +101,7 @@ check_alias icx 'hdl c cx'
 check_alias mup 'mise up'
 check_alias cd 'zd'
 check_alias decompress 'tar -xzf'
-for a in ls lsa lt lta ff eff cx up macup; do check_alias "$a" ""; done
+for a in ls lsa lt lta ff cx up macup; do check_alias "$a" ""; done
 zsh -ic 'alias cx' 2>/dev/null | grep -q 'permission-mode auto' \
   && ok "cx uses --permission-mode auto (upstream)" || bad "cx" "wrong permission mode"
 zsh -ic 'alias open' >/dev/null 2>&1 && bad "open" "must NOT be overridden on macOS" || ok "open left native (not overridden)"
@@ -125,7 +126,7 @@ fi
 # ── 3. shell functions ─────────────────────────────────────────────────────
 if want functions; then
 sec "Shell functions defined"
-for f in zd sff compress ga gd n fip dip lip rsw lsw dsw ssh _ssh_disarm _ssh_interactive iso2sd format-drive \
+for f in zd eff sff compress ga gd n fip dip lip rsw lsw dsw ssh _ssh_disarm _ssh_interactive iso2sd format-drive \
          hdl hds hdlm hsl _rex_ratio _rex_split _rex_run _rex_name_tab \
          img2jpg img2png img2jpg-small img2jpg-medium img2jpg-large \
          transcode-video-1080p transcode-video-4K transcode-video-gif; do
@@ -435,6 +436,9 @@ mkdir -p "$T/repo" && ( cd "$T/repo" && git init -q . && git commit -q --allow-e
 [ -d "$T/repo--feat" ] && ok "ga created ../repo--feat worktree" || bad "ga" "worktree not created"
 ( cd "$T/repo" && git worktree list 2>/dev/null | grep -q 'repo--feat' ) && ok "ga worktree registered with git" || bad "ga" "not registered"
 ( cd "$T/repo" && git worktree remove "$T/repo--feat" --force; git branch -D feat ) >/dev/null 2>&1
+( cd "$T/repo" && ZRUN "ga feat/nested" >/dev/null 2>&1 )
+[ -d "$T/repo--feat-nested" ] && ok "ga sanitizes branch slashes into ../repo--feat-nested" || bad "ga" "slash branch worktree not created"
+( cd "$T/repo" && git worktree remove "$T/repo--feat-nested" --force; git branch -D feat/nested ) >/dev/null 2>&1
 fi
 
 # ── 9. browser flows ───────────────────────────────────────────────────────
@@ -488,14 +492,17 @@ for x in yt-dlp copy-url whatsapp-slim; do
   diff -rq ~/omarchy-mac/config/chromium/extensions/$x "$E/$x" >/dev/null 2>&1 \
     && ok "staged $x matches the repo" || bad "extensions" "$x drifted from the repo (run: chrome-extensions sync)"
 done
-# sync itself runs on scratch copies, never on the folders Chrome loads.
-SX="$T/ext-src"; SD="$T/ext-staged"; mkdir -p "$SX"; cp -R ~/omarchy-mac/config/chromium/extensions/copy-url "$SX/"
-CHROME_EXT_SRC="$SX" CHROME_EXT_DIR="$SD" chrome-extensions sync >/dev/null 2>&1
+# sync itself runs on scratch copies, never on the folders browsers load.
+SX="$T/ext-src"; SD="$T/ext-staged"; SA="$T/ext-support"; SB="$T/ext-apps"
+mkdir -p "$SX" "$SA/net.imput.helium" "$SB"
+cp -R ~/omarchy-mac/config/chromium/extensions/copy-url "$SX/"
+CHROME_EXT_SRC="$SX" CHROME_EXT_DIR="$SD" CHROME_APP_SUPPORT_DIR="$SA" CHROME_APPS_DIR="$SB" chrome-extensions sync >/dev/null 2>&1
 diff -rq "$SX/copy-url" "$SD/copy-url" >/dev/null && ok "chrome-extensions sync stages a copy" || bad "chrome-extensions sync" "copy differs"
-CHROME_EXT_SRC="$SX" CHROME_EXT_DIR="$SD" chrome-extensions sync 2>&1 | grep -q 'already up to date' && ok "chrome-extensions sync is idempotent" || bad "chrome-extensions sync" "changed files on a clean tree"
+[ -f "$SA/net.imput.helium/NativeMessagingHosts/com.omarchy.ytdlp.json" ] && ok "chrome-extensions sync writes Helium NativeMessagingHosts" || bad "chrome-extensions sync" "Helium native host missing"
+CHROME_EXT_SRC="$SX" CHROME_EXT_DIR="$SD" CHROME_APP_SUPPORT_DIR="$SA" CHROME_APPS_DIR="$SB" chrome-extensions sync 2>&1 | grep -q 'already up to date' && ok "chrome-extensions sync is idempotent" || bad "chrome-extensions sync" "changed files on a clean tree"
 echo changed >>"$SX/copy-url/manifest.json"; chmod 000 "$SX/copy-url/manifest.json"
 cp -R "$SD/copy-url" "$T/ext-before"   # the staged copy as it was, to compare whole
-CHROME_EXT_SRC="$SX" CHROME_EXT_DIR="$SD" chrome-extensions sync >/dev/null 2>&1 && bad "chrome-extensions sync" "a failed copy exited 0" \
+CHROME_EXT_SRC="$SX" CHROME_EXT_DIR="$SD" CHROME_APP_SUPPORT_DIR="$SA" CHROME_APPS_DIR="$SB" chrome-extensions sync >/dev/null 2>&1 && bad "chrome-extensions sync" "a failed copy exited 0" \
   || { [ -d "$SD/copy-url" ] && diff -r "$T/ext-before" "$SD/copy-url" >/dev/null && ok "a failed copy fails and keeps the old staged copy intact" || bad "chrome-extensions sync" "staged copy damaged or gone"; }
 chmod 644 "$SX/copy-url/manifest.json"
 for base in "$E" ~/omarchy-mac/config/chromium/extensions; do
@@ -503,14 +510,20 @@ for base in "$E" ~/omarchy-mac/config/chromium/extensions; do
   [ -f "$i" ] && [ ! -L "$i" ] && file "$i" | grep -q PNG \
     && ok "copy-url icon is a real PNG file ($base)" || bad "copy-url icon" "not a regular PNG at $i"
 done
-NMH="$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
-for m in com.omarchy.ytdlp com.omarchy.copy_url; do
-  python3 -c "
-import json;d=json.load(open('$NMH/$m.json'))
-assert d['path'].endswith('chromium-native-host'), d['path']
-assert d['allowed_origins'], 'no origins'
-" 2>/dev/null && ok "$m manifest valid + points at host" || bad "$m" "invalid manifest"
+checked_nmh=0
+for bdir in "$HOME/Library/Application Support/net.imput.helium" "$HOME/Library/Application Support/Google/Chrome"; do
+  [ -d "$bdir" ] || continue
+  checked_nmh=1
+  NMH="$bdir/NativeMessagingHosts"
+  for m in com.omarchy.ytdlp com.omarchy.copy_url; do
+    python3 -c "
+import json, os; d=json.load(open('$NMH/$m.json'))
+assert d['path'] == os.path.expanduser('~/.local/bin/chromium-native-host'), d['path']
+assert len(d['allowed_origins']) >= 2, d['allowed_origins']
+" 2>/dev/null && ok "$(basename "$bdir"): $m manifest valid + points at host" || bad "$m ($(basename "$bdir"))" "invalid/missing manifest (run: chrome-extensions sync)"
+  done
 done
+[ "$checked_nmh" = 1 ] || skip "NativeMessagingHosts" "neither Helium nor Chrome profile directory exists"
 # real native-messaging protocol round trip
 python3 - <<'PY' && ok "native host: copy-url mode sets clipboard" || bad "native host copy-url" "protocol failure"
 import json,struct,subprocess,os,sys
@@ -564,9 +577,9 @@ chrome-extensions list >/dev/null 2>&1 && ok "chrome-extensions list runs" || ba
 # Match the machine-readable status line, NOT prose: "NOT LOADED in any
 # profile" contains the substring "LOADED in ", which false-passed twice.
 if chrome-extensions verify 2>/dev/null | grep -qx 'STATUS=loaded'; then
-  ok "extensions LOADED in Chrome"
+  ok "extensions LOADED in browser"
 else
-  skip "extensions not loaded (per on-disk Preferences)" "load them, then quit Chrome once so it flushes Preferences"
+  skip "extensions not loaded (per on-disk Preferences)" "load them, then quit the browser once so it flushes Preferences"
 fi
 # ⌥⇧D / ⌥⇧L belong to the extensions. AeroSpace used to grab keys globally and
 # shadow them; with it gone the only remaining global grabber is macOS itself,
@@ -582,7 +595,7 @@ fi
 if want mac; then
 sec "mac CLI"
 mac help >/dev/null 2>&1 && ok "mac help" || bad "mac help" "nonzero exit"
-for s in update mise dl url transcode term wm doctor edit usage install dev; do
+for s in update mise dl url extensions transcode term wm doctor edit usage install dev; do
   mac help 2>/dev/null | grep -q "mac $s" && ok "mac help documents '$s'" || bad "mac help" "missing '$s'"
 done
 mac wm --status 2>/dev/null | grep -q 'EnableTiledWindowMargins' \
@@ -676,6 +689,7 @@ done
 # plain `mise up` behaves like mup/macup.
 [ "$(mise settings get minimum_release_age 2>/dev/null)" = 0 ] && ok "mise config: minimum_release_age = 0" || bad "mise config" "release cooldown still on"
 [ "$(mise settings get upgrade.auto_prune 2>/dev/null)" = false ] && ok "mise config: auto_prune off (live sessions keep their binary)" || bad "mise config" "auto_prune on"
+[ "$(mise settings get hook_env.cache_ttl 2>/dev/null)" = 5s ] && ok "mise config: hook_env.cache_ttl = 5s (upstream 4.6)" || bad "mise config" "hook_env.cache_ttl not 5s"
 grep -q 'softwareupdate --list' ~/.local/bin/macup && ok "macup only lists macOS updates (never installs)" || bad "macup" "may auto-install OS updates"
 for s in "brew update" "brew upgrade" "mas update" "mise install" "mise up" "brew cleanup"; do
   grep -q "$s" ~/.local/bin/macup && ok "macup runs '$s'" || bad "macup" "missing '$s'"

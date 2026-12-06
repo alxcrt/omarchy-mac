@@ -72,7 +72,7 @@ mac-wm --keys --porcelain 2>/dev/null | awk -F'|' -v md="$MD" '
   }
   { if (md == 1) printf "| `%s` | %s |\n", $2, $3; else printf "  %-22s %s\n", $2, $3 }'
 
-section "Browser extensions (inside Chrome)"
+section "Browser extensions (Helium / Chromium browsers)"
 for d in "$E"/*/; do
   [ -f "$d/manifest.json" ] || continue
   /opt/homebrew/bin/python3 - "$d" <<'PY'

@@ -22,7 +22,35 @@ url=${1:-}
 # yt-dlp's cookie backend for whichever browser is in use. Omarchy doesn't need
 # this (its extension runs inside the authenticated session); driving the
 # browser from outside, we pass cookies so logged-in/age-gated videos work.
-case "${OMARCHY_BROWSER:-Google Chrome}" in
+# Match browser-url's default browser selection (Helium by default) instead of
+# assuming Google Chrome.
+cookie_app="${OMARCHY_BROWSER:-}"
+if [[ -z $cookie_app ]]; then
+  cookie_app=$(/opt/homebrew/bin/python3 - <<'PY' 2>/dev/null || true
+from pathlib import Path
+import plistlib
+p = Path.home() / "Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist"
+names = {
+    "net.imput.helium": "Helium",
+    "com.google.chrome": "Google Chrome",
+    "org.chromium.chromium": "Chromium",
+    "com.brave.browser": "Brave Browser",
+    "com.vivaldi.vivaldi": "Vivaldi",
+}
+if p.exists():
+    handlers = plistlib.loads(p.read_bytes()).get("LSHandlers", [])
+    for scheme in ("https", "http"):
+        for h in handlers:
+            if h.get("LSHandlerURLScheme") == scheme:
+                name = names.get((h.get("LSHandlerRoleAll") or "").lower())
+                if name:
+                    print(name)
+                    raise SystemExit
+PY
+  )
+fi
+case "${cookie_app:-Helium}" in
+  Helium)          cookie_browser="chromium:$HOME/Library/Application Support/net.imput.helium" ;;
   Chromium)        cookie_browser=chromium ;;
   "Brave Browser") cookie_browser=brave ;;
   Vivaldi)         cookie_browser=vivaldi ;;

@@ -11,10 +11,11 @@ description: >-
 
 # Omarchy-on-macOS
 
-A port of [Omarchy](https://omarchy.org) (Arch + Hyprland) to macOS: its
-philosophy and userland, not its window manager. Everything is version
-controlled at **`~/omarchy-mac`** (github.com/alxcrt/omarchy-mac) and installed
-into `~/.config` + `~/.local/bin`.
+A port of [Omarchy](https://omarchy.org) (synced with **v4.6.0**) to **macOS**: its
+philosophy, CLI userland, browser extensions and workflows on top of macOS —
+distinct from Omarchy 4.5+/4.6's standalone Linux OS for Apple Silicon Macs.
+Everything is version controlled at **`~/omarchy-mac`**
+(github.com/alxcrt/omarchy-mac) and installed into `~/.config` + `~/.local/bin`.
 
 ## The three rules that define this setup
 
@@ -52,7 +53,7 @@ into `~/.config` + `~/.local/bin`.
 ## Commands
 
 `mac` is the discoverable entry point (`omarchy <verb>` equivalent):
-`mac update|mise|install|usage|keys|dl|url|transcode|term|wm|defaults|doctor|edit|dev|raycast`.
+`mac update|mise|install|usage|keys|dl|url|extensions|transcode|term|wm|defaults|doctor|edit|dev|raycast`.
 `omarchy help` lists the supported Linux-compatible routes, including
 `update`, `mise install`, `launch terminal`, `menu keybindings` and explicit
 media conversions. It dispatches to existing Mac helpers. Do not copy Linux
@@ -188,14 +189,17 @@ October 2026 audit; report actual results and any unverified UI steps.
   notification; `mac-notify` backslash-escapes both title and message.
   `-execute` runs under launchd's bare PATH. Tests must never post real
   notifications (test.sh exports a silent `MAC_NOTIFY_BIN`).
-- **Chrome extensions are staged copies** in `~/.config/omarchy-mac/extensions`
-  (never symlinks). Edit them in `config/chromium/extensions`, run
-  `chrome-extensions sync` (install.sh does), then reload them in
-  chrome://extensions. Rename the service-worker file when its code changes:
-  Chrome caches workers by URL. Nothing synced them before Oct 2026, so the
-  yt-dlp extension ran an August copy for weeks; `test.sh extensions` now
-  fails on drift. Download outcomes are webdl's notifications; the extension
-  only shows progress.
+- **Browser extensions are staged copies** in `~/.config/omarchy-mac/extensions`
+  (never symlinks), and `chrome-extensions sync` also renders
+  `config/chromium/native-messaging-hosts/*.json` (expanding `__HOST_PATH__`)
+  into every installed Chromium-family browser (`Helium`, `Google Chrome`,
+  `Chromium`, `Brave Browser`, `Vivaldi`). Edit extensions in
+  `config/chromium/extensions`, run `chrome-extensions sync` (`install.sh`
+  does), then reload them in `chrome://extensions`. Rename the service-worker
+  file when its code changes: Chromium caches workers by URL. `verify` scans
+  both `Preferences` and `Secure Preferences` across all Chromium-family
+  browsers and warns if `NativeMessagingHosts` are missing or stale. Download
+  outcomes are webdl's notifications; the extension only shows progress.
 - **mise's supply-chain guard** refuses npm packages under 1000 weekly
   downloads. Check the publisher and repo, then approve that one package with
   `{ version = "latest", allow_low_downloads = true }` (ghui is). Never
@@ -206,12 +210,10 @@ October 2026 audit; report actual results and any unverified UI steps.
   tool with no registry bin metadata (npm:, amp) gets no shim unless
   `lazy_bins = ["cmd"]` names it. `mise doctor` reports unused ones as "not
   installed"; `test.sh brew` filters exactly those.
-- **opencode's config schema has no `theme` key** any more (upstream still
-  sets one); verify settings with `opencode debug config`, not the file.
-  OpenCode 2 returns ordered configuration sources rather than a merged
-  object; its parsed document normalizes `autoupdate: false` to
-  `info.update: "disable"`. Inspect the last explicit update policy instead
-  of assuming the old top-level `.autoupdate` shape.
+- **opencode's config uses `"update": "disable"`** (matching upstream v4.6 and
+  OpenCode 2's native schema, without `theme`); verify settings with
+  `opencode debug config`, not the file. OpenCode 2 returns ordered
+  configuration sources rather than a merged object (`info.update: "disable"`).
 - **`/usr/bin/git` is an xcrun stub** that adds ~10ms per call (every prompt in
   a repo pays it via starship). The Brewfile installs git so /opt/homebrew/bin
   wins on PATH.

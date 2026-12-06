@@ -1,10 +1,10 @@
 # Tracker
 
 The running list of what is queued, what only Alex can do, and what landed.
-Latest command/package comparison: official `omacom/omarchy` `ac6cb9c`
-(2026-11-12): herdr keys, mise and agent integration rechecked, and
-`default/bash` (aliases, functions) is unchanged since `4601078` (Oct 26).
-The full command/package sweep was `f4357a3` (2026-10-17). The shell aliases and three usage
+Latest command/package comparison: official `omacom/omarchy` `v4.6.0` (`1b37ae97`,
+2026-12-05): browser extensions/native messaging, `default/bash` (aliases, fns),
+mise settings, OpenCode config, herdr keys, and packages rechecked.
+The shell aliases and three usage
 collectors retain upstream behavior with the documented macOS adaptations.
 Linux desktop/system commands and optional development environments are not
 automatically installed on macOS. Keep this file current when scope changes.
@@ -48,6 +48,12 @@ automatically installed on macOS. Keep this file current when scope changes.
 - **Raycast hotkeys**: assign only frequently used actions. Keep the existing
   hidutil mapping and avoid Rex's ⌥ keys, ⌃←/→ (word movement) and
   Control-number/Mission Control conflicts. No new Hyper mapping is needed for the default menu.
+- **After merging the Omarchy 4.6 sync**: run `~/omarchy-mac/install.sh --links && chrome-extensions sync`
+  so Helium receives its `NativeMessagingHosts` manifests (`com.omarchy.copy_url.json`
+  and `com.omarchy.ytdlp.json`), then in Helium (`chrome://extensions`) load
+  `copy-url` (and reload `yt-dlp` from `~/.config/omarchy-mac/extensions`).
+  Uninstall the dropped font cask on existing Macs (`brew uninstall --cask font-ia-writer-duo`)
+  so `test.sh brew` stays green.
 
 ## Queued
 
@@ -64,6 +70,26 @@ lock would stay custom anyway); keep `install.sh` links over GNU stow;
 hosted service).
 
 ## Done (newest first)
+
+- **Omarchy 4.6 sync & Helium browser/extension fixes (Dec 7)**: synced against
+  upstream `omacom/omarchy` `v4.6.0` (`1b37ae97`, Dec 5). Fixed browser
+  extensions and native messaging for Helium and all macOS Chromium-family
+  browsers: `config/chromium/native-messaging-hosts/*.json` now use a portable
+  `__HOST_PATH__` template with both unpacked and v4.6 CRX extension IDs;
+  `chrome-extensions sync` installs/refreshes `NativeMessagingHosts` across
+  Helium (`net.imput.helium`), Chrome, Chromium, Brave and Vivaldi; `verify`
+  scans both `Preferences` and `Secure Preferences` across all browsers and
+  flags missing native hosts; `install` and `relaunch` target the default
+  browser (Helium) instead of hardcoding Chrome; `webdl` extracts cookies from
+  Helium's profile by default; `mac extensions` exposes the helper. Synced
+  upstream 4.6 shell/tool changes: added `ca` alias (`agy`), turned `eff` into a
+  cancel-safe function, expanded `a()` with all v4.6 agent flags, fixed `ga` for
+  slash-containing branches and `hsl` for multi-word commands, added mise
+  `hook_env.cache_ttl = "5s"`, switched OpenCode config to native
+  `"update": "disable"`, removed dropped upstream tools (`npm:command-code` in
+  mise, `font-ia-writer-duo` in Brewfile), and clarified in `README.md` that
+  `omarchy-mac` is Omarchy's userland on macOS (distinct from Omarchy 4.5+/4.6's
+  standalone Linux OS for Apple Silicon Macs).
 
 - **Brewfile drift (Dec 3)**: `meta/fb` and `meta-ads` were declared but gone
   from this Mac, and nothing noticed: `test.sh brew` only flagged undeclared

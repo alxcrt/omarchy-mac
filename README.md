@@ -1,7 +1,9 @@
 # omarchy-mac
 
-The good parts of [Omarchy](https://omarchy.org) (Arch + Hyprland) ported to macOS —
-the operating philosophy and the userland, not the tiling WM.
+The good parts of [Omarchy](https://omarchy.org) (synced with **v4.6.0**) ported to **macOS** —
+the operating philosophy, CLI userland, browser extensions, and daily workflows, without replacing macOS or installing a tiling WM.
+
+> **Not Omarchy for Mac (the standalone Linux OS).** Since Omarchy 4.5, upstream Omarchy can boot natively on Apple Silicon MacBooks as a standalone Arch Linux OS. **`omarchy-mac`** is a different thing: it keeps **macOS** and recreates Omarchy's userland, tooling discipline, and shortcuts natively on top of it.
 
 ## Philosophy
 
@@ -61,8 +63,12 @@ Safe to re-run any time.
      `claude auth login`, `codex login`, and any other agent CLI you use.
    - **Git identity** lives in `~/.gitconfig`, not the repo:
      `git config --global user.name "…"` and `git config --global user.email "…"`.
-   - **Chrome extensions**: `chrome-extensions install` opens Load unpacked
-     with the folders revealed; `chrome-extensions verify` checks them.
+   - **Browser extensions**: `install.sh` (`chrome-extensions sync`) stages the
+     extensions and registers their native messaging hosts across installed
+     Chromium-family browsers (Helium, Chrome, Chromium, Brave, Vivaldi). Run
+     `chrome-extensions install` to open `chrome://extensions` in Helium (or
+     your default browser) with the folders revealed, then
+     `chrome-extensions verify` to confirm they are loaded.
    - **Raycast**: `mac raycast setup` prepares imports and shows the
      Script Directory, extension, alias, and settings steps.
    - **Desktops**: add the ones you want per display in Mission Control
@@ -156,7 +162,7 @@ Bash helpers work with both Apple's Bash 3.2 and Homebrew Bash 5.
 
 The prompt is **Starship**, not Spaceship, which is a different zsh-only
 prompt and is not installed. `config/starship.toml` matched upstream byte for
-byte on 13 Nov 2026 (`ac6cb9c`), as does houston's. Homebrew's Bash 5 is
+byte at Omarchy `v4.6.0` (`1b37ae97`, 5 Dec 2026), as does houston's. Homebrew's Bash 5 is
 installed for scripts; it is not the login shell.
 
 `omarchy` also accepts these familiar Linux command routes on the Mac:
@@ -174,9 +180,11 @@ platform-specific. `mac help` lists the complete Mac command set. A terminal
 launch accepts one quoted shell command or multiple arguments with spaces
 preserved. Use `omarchy launch terminal -- python --help` to pass child help.
 
-Keep using `a`, `c`, `cx`, `cy`, `ic`, `ix`, `icx`, `n`, `ff`, `ga`,
+Keep using `a`, `c`, `cx`, `cy`, `ca`, `ic`, `ix`, `icx`, `n`, `ff`, `eff`, `ga`,
 `gd` and `mup`, plus ordinary project commands such as `pnpm dev`, `uv run`,
 `git` and `docker compose`. `mac dev` groups the installed developer tools.
+For Omarchy 4.6's local open models on Apple Silicon, this setup uses
+`mlx-lm` (in mise) alongside `ollama-app` and `llama.cpp` (in Homebrew).
 
 The terminal is [Rex](https://www.superlogical.com/rex), a terminal and
 multiplexer in one; it replaced Ghostty, herdr and cmux. `config/rex/init.lua`
@@ -217,6 +225,7 @@ mac update              # brew + casks + mas + mise + cleanup   (= omarchy updat
 mac mise                # just mise tools + AI CLIs             (= mup)
 mac dl [url]            # yt-dlp the selected browser video -> ~/Movies
 mac url                 # copy selected browser tab URL
+mac extensions [cmd]    # stage, verify or install browser extensions + native hosts
 mac transcode f.mov mp4 1080p     # also gif / jpg / png
 mac wm --status         # native tiling / Mission Control state
 mac usage               # AI token usage + rate limits (from Omarchy)
