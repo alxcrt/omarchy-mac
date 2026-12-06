@@ -1117,7 +1117,11 @@ zpty z 'TERM=xterm-256color zsh -i'
 log=; upto() { local c; for i in {1..100}; do zpty -rt z c && log+=$c; [[ $log == *"$1"*${2:+$'\e[?2004h'}* ]] && return 0; sleep 0.05; done; return 1; }
 zpty -w z 'n=0'
 zpty -w z 'print -r -- ${(U):-sugg}$((++n))'; upto SUGG1 ready || { echo "no prompt"; exit 1; }
-log=; zpty -wn z 'print -r -- ${(U):-su'; upto 'gg}$((++n))' || echo "no suggestion drawn;"
+log=; zpty -wn z 'print -r -- ${(U):-su'
+# zle may emit SGR grey (\e[90m) per token inside the suggestion, so strip it
+# when matching the suggested suffix (and still require \e[90m to be present).
+for i in {1..100}; do zpty -rt z c && log+=$c; [[ $log == *$'\e[90m'* && ${log//$'\e[90m'/} == *'gg}$((++n))'* ]] && break; sleep 0.05; done
+[[ $log == *$'\e[90m'* && ${log//$'\e[90m'/} == *'gg}$((++n))'* ]] || echo "no suggestion drawn;"
 zpty -wn z $'\e[C'; zpty -wn z $'\r'; upto SUGG2 ready || echo "suggestion not accepted;"
 log=; zpty -wn z 'nosuchcmd-hl-test'; upto $'\e[31mn' || echo "unknown command not drawn red;"
 zpty -d z

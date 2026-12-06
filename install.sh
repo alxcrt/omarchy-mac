@@ -127,6 +127,7 @@ section "Applying macOS defaults"
 section "Reconciling mise layer"
 mise trust "$HOME/.config/mise/config.toml"
 mise install
+mise reshim
 
 section "Done"
 echo "Open a new terminal (or 'exec zsh -l') to load the prompt and aliases."
