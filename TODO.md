@@ -23,8 +23,14 @@ automatically installed on macOS. Keep this file current when scope changes.
   your password, so finish it in System Settings > Software Update and
   restart. This Mac runs beta 26B5112a, whose nsattributedstringagent logged
   49 faults in a week; the RC should clear them.
-- **1Password in Helium**: open 1Password > Settings > Browser
-  and check the Helium extension connects to the app (Touch ID unlock).
+- **Safari switch (Dec 19)**: Safari is the default browser (done, confirmed
+  in the macOS dialog). Still by hand: install **1Password for Safari** and
+  **uBlock Origin Lite** from the App Store (mas can't on 27.4 beta), enable
+  both in Safari > Settings > Extensions and give uBO Lite all sites; import
+  Helium's bookmarks (File > Import From > Bookmarks HTML File); reassign
+  Raycast Hyper+B to Safari; after relaunching Safari, confirm it shows full
+  addresses and that AutoFill > User names and passwords is off (mac-defaults
+  wrote both). Helium stays: check its 1Password extension still connects.
 - **`grok login`**, if Grok is in use.
 - **Karabiner's last trace**: drag
   `~/Library/Containers/org.pqrs.Karabiner-VirtualHIDDevice-Manager` to the

@@ -244,6 +244,26 @@ else:
         self.assertEqual(result.stdout, 'https://helium.invalid/')
         self.assertEqual(self.calls()[0][0], 'Helium')
 
+    def test_browser_prefers_default_safari_with_its_own_dialect(self):
+        self.browser_fixture('com.apple.Safari', {
+            'Safari': {'running': True, 'url': 'https://safari.invalid/'},
+            'Helium': {'running': True, 'url': 'https://helium.invalid/'}})
+        result = self.run_browser()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'https://safari.invalid/')
+        calls = self.calls()
+        self.assertEqual(calls[0][0], 'Safari')
+        url_calls = [c[1] for c in calls if 'is running' not in c[1]]
+        self.assertEqual(url_calls, ['tell application "Safari" to return URL of front document'])
+
+    def test_browser_keeps_chromium_dialect_when_safari_is_closed(self):
+        self.browser_fixture('com.apple.Safari', {
+            'Safari': {'running': False},
+            'Helium': {'running': True, 'url': 'https://helium.invalid/'}})
+        self.assertEqual(self.run_browser().stdout, 'https://helium.invalid/')
+        url_calls = [c[1] for c in self.calls() if 'is running' not in c[1]]
+        self.assertEqual(url_calls, ['tell application "Helium" to return URL of active tab of front window'])
+
     def test_browser_respects_default_chrome_on_another_mac(self):
         self.browser_fixture('com.google.Chrome', {
             'Helium': {'running': True, 'url': 'https://helium.invalid/'},
@@ -270,7 +290,7 @@ else:
         result = self.run_browser()
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, '')
-        self.assertIn('No Chromium-family browser', result.stderr)
+        self.assertIn('No supported browser', result.stderr)
 
     def test_browser_works_without_launch_services_settings(self):
         self.browser_fixture(None, {'Helium': {'running': True, 'url': 'https://helium.invalid/'}})

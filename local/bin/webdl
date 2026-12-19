@@ -22,8 +22,11 @@ url=${1:-}
 # yt-dlp's cookie backend for whichever browser is in use. Omarchy doesn't need
 # this (its extension runs inside the authenticated session); driving the
 # browser from outside, we pass cookies so logged-in/age-gated videos work.
-# Match browser-url's default browser selection (Helium by default) instead of
-# assuming Google Chrome.
+# Match browser-url's default browser selection (Safari here; Helium when no
+# default is set) instead of assuming Google Chrome. yt-dlp reads Safari's
+# cookies from its sandbox container, which needs Full Disk Access for the
+# calling app (Raycast, the terminal); without it the probe below falls back
+# to no cookies.
 cookie_app="${OMARCHY_BROWSER:-}"
 if [[ -z $cookie_app ]]; then
   cookie_app=$(/opt/homebrew/bin/python3 - <<'PY' 2>/dev/null || true
@@ -31,6 +34,7 @@ from pathlib import Path
 import plistlib
 p = Path.home() / "Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist"
 names = {
+    "com.apple.safari": "Safari",
     "net.imput.helium": "Helium",
     "com.google.chrome": "Google Chrome",
     "org.chromium.chromium": "Chromium",
@@ -50,6 +54,7 @@ PY
   )
 fi
 case "${cookie_app:-Helium}" in
+  Safari)          cookie_browser=safari ;;
   Helium)          cookie_browser="chromium:$HOME/Library/Application Support/net.imput.helium" ;;
   Chromium)        cookie_browser=chromium ;;
   "Brave Browser") cookie_browser=brave ;;

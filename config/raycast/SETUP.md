@@ -53,7 +53,7 @@ in Raycast Settings → Shortcuts after reinstalling or importing app settings.
 | --- | --- |
 | `⌘Space` | Raycast launcher (existing) |
 | `Hyper+V` | Clipboard History |
-| `Hyper+B` | Helium, the current default browser |
+| `Hyper+B` | Safari, the default browser since 19 Dec 2026 (reassign: it opened Helium) |
 | `Hyper+T` | Rex (reassign: it opened Ghostty) |
 | `Hyper+A` / `Hyper+C` | ChatGPT / Claude |
 | `Hyper+E` / `Hyper+L` | Zed (reassign: it opened VS Code) / Linear |
@@ -85,7 +85,8 @@ the pointer and scrolls.
 Caps Word uppercases a word or identifier (`MY_VARIABLE`), then turns off at
 a space or other separator. It uses Shift and avoids the Caps-Lock-to-Escape
 remap. Both host modes use it. Browser access remains Hyper+B / System + L;
-Helium's saved Raycast assignment and the default browser are unchanged.
+Safari became the default browser on 19 December 2026; Hyper+B still opens
+Helium until it is reassigned in Raycast.
 
 Hold Escape + Y for an area screenshot. Linux uses the same positions for its
 scratchpad, capture menu, Caps Word, clipboard, menu and one-shot Super. Hold

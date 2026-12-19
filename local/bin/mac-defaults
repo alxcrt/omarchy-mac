@@ -37,7 +37,10 @@ org.m0k.transmission|WarningLegal|bool|false|Transmission skips its legal notice
 com.superlogical.rex|Workspace.terminalFontName|string|JetBrainsMono Nerd Font|Rex uses the Omarchy terminal font
 com.superlogical.rex|Workspace.terminalFontPointSize|float|15|Rex font size: Omarchy 9pt (Linux HiDPI) on macOS
 com.superlogical.rex|Workspace.terminalPaddingX|float|14|Rex side padding, as in Omarchy
-com.superlogical.rex|Workspace.terminalPaddingY|float|14|Rex bottom padding, as in Omarchy'
+com.superlogical.rex|Workspace.terminalPaddingY|float|14|Rex bottom padding, as in Omarchy
+com.apple.Safari|ShowFullURLInSmartSearchField|bool|true|Safari shows the full address
+com.apple.Safari|ShowOverlayStatusBar|bool|true|Safari shows the address of a hovered link
+com.apple.Safari|AutoFillPasswords|bool|false|Safari leaves passwords to 1Password'
 
 # Default apps, read with duti (from the Brewfile).
 # bundle id|targets|what it does
@@ -46,9 +49,14 @@ com.superlogical.rex|Workspace.terminalPaddingY|float|14|Rex bottom padding, as 
 #   dialog, which it waits for. A row may list several, space-separated.
 # Zed's row is upstream's `omarchy default editor` list of text types, as
 # macOS extensions, one per type (.yaml covers .yml, .cpp .cc, .js .mjs).
+# Safari is the daily browser (Dec 2026; Helium stays as the Chromium one):
+# setting http makes macOS ask once whether to switch browsers, and the answer
+# covers https and .html too. duti returns before that dialog is answered, so
+# --status, not the "set" line, says whether it took.
 # Left alone: .md (Obsidian), .html (the browser), .ts (MPEG-TS video in
 # IINA; a TypeScript .ts gets that type too), .csv and .log.
-HANDLERS='org.m0k.transmission|magnet|magnet links open in Transmission
+HANDLERS='com.apple.Safari|http https|web links open in Safari
+org.m0k.transmission|magnet|magnet links open in Transmission
 org.m0k.transmission|.torrent|.torrent files open in Transmission
 dev.zed.Zed|.txt .json .sh .zsh .bash .py .rs .go .c .h .cpp .hpp .swift .java .kt .rb .lua .sql .toml .yaml .ini .conf .xml .css .js .jsx .tsx .tex .env|code and text files open in Zed'
 
@@ -80,7 +88,9 @@ status() {
         now=$(handler "$target")
         [ "$now" = "$bundle" ] || wrong="$wrong, $target is ${now:-(unset)}"
       done
-      label=$targets; [ "$label" = "${targets%% *}" ] || label="$(wc -w <<<"$targets" | tr -d ' ') file types"
+      # Several file types are counted; URL schemes are short enough to list.
+      label=$targets
+      case $targets in .*) [ "$label" = "${targets%% *}" ] || label="$(wc -w <<<"$targets" | tr -d ' ') file types" ;; esac
       if [ -z "$wrong" ]; then
         printf '  ✓ %-24s %s\n' "$label" "$desc"
       else

@@ -102,8 +102,12 @@ brew_owns = lambda do |app|
 end
 # Terminal: Rex (Rex Beta.app) has no cask yet; it is installed from its beta
 # and updates itself (Sparkle). It replaced Ghostty, herdr and cmux.
-# Google Chrome is not declared (dropped Nov 2026; Helium is the browser).
-# A Chrome already installed stays and updates itself.
+# Safari is the daily browser (19 Dec 2026, for its lower CPU and memory use);
+# its extensions are the `mas` entries at the end. Helium stays as the
+# Chromium browser: the Download Video / Copy URL extensions and Chromium
+# testing. Google Chrome is not declared (dropped Nov 2026); a Chrome already
+# installed stays and updates itself (Claude in Chrome and chrome-devtools-mcp
+# drive it).
 cask "helium-browser"          # Helium (ungoogled Chromium); not "helium", an unrelated Gatekeeper-disabled Intel app
 cask "firefox"                 # second engine (Gecko) for testing sites
 cask "android-commandlinetools" # Android SDK manager for the emulator (Chrome on Android); SDK in ~/Library/Android/sdk
@@ -161,6 +165,13 @@ cask "linearmouse"             # open-source per-device scrolling: mouse (MX Mas
 cask "font-jetbrains-mono-nerd-font"
 # font-ia-writer-duo dropped (upstream Omarchy 4.6 removed ttf-ia-writer).
 cask "crmne/tap/spotifast"     # native Spotify client (spotifast.rocks)
+
+# Safari extensions (App Store apps). On macOS 27.4 beta, mas 7.0.0 cannot
+# install: storedownloadd rejects its connection (code-signing check -67050)
+# and `mas get` waits forever. Install these from the App Store by hand; once
+# installed, `brew bundle check` sees them.
+mas "1Password for Safari", id: 1569813296
+mas "uBlock Origin Lite", id: 6745342698
 
 # NOTE: claude-code, codex (casks) and gh (formula) intentionally omitted —
 # migrated to mise so a single update verb bumps them. See mise config.toml.

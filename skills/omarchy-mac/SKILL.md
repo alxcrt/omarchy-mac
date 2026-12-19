@@ -189,6 +189,19 @@ October 2026 audit; report actual results and any unverified UI steps.
   notification; `mac-notify` backslash-escapes both title and message.
   `-execute` runs under launchd's bare PATH. Tests must never post real
   notifications (test.sh exports a silent `MAC_NOTIFY_BIN`).
+- **Safari is the daily browser (19 Dec 2026); Helium is the Chromium one.**
+  `browser-url` speaks Safari's own AppleScript (`URL of front document`;
+  Chromium browsers use `active tab of front window`). `webdl` passes yt-dlp
+  `--cookies-from-browser safari`, which needs Full Disk Access for the
+  calling app; without it the probe falls back to no cookies. The custom
+  extensions and `chrome-extensions` stay Chromium-only and target Helium
+  when Safari is the default. `mac-defaults` writes three Safari keys (full
+  URL, hover status bar, AutoFill passwords off for 1Password); Safari 27.4's
+  code still contains them, but confirm in Safari's Settings after a
+  relaunch, since `defaults` reading back its own write proves nothing.
+  **`mas` 7.0.0 cannot install on macOS 27.4 beta**: storedownloadd rejects
+  its connection (code-signing check -67050) and `mas get` waits forever
+  under sudo. Install App Store apps by hand; `brew bundle check` sees them.
 - **Browser extensions are staged copies** in `~/.config/omarchy-mac/extensions`
   (never symlinks), and `chrome-extensions sync` also renders
   `config/chromium/native-messaging-hosts/*.json` (expanding `__HOST_PATH__`)

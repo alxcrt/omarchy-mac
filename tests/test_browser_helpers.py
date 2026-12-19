@@ -210,5 +210,33 @@ class BrowserHelpersTest(unittest.TestCase):
         )
 
 
+    def test_webdl_uses_safari_cookies_when_safari_is_default(self):
+        log = self.home / "ytdlp.args"
+        yt = self.stub / "yt-dlp"
+        yt.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{log}'\nexit 0\n")
+        yt.chmod(0o755)
+        local_bin = self.home / ".local/bin"
+        local_bin.mkdir(parents=True)
+        notify = local_bin / "mac-notify"
+        notify.write_text("#!/bin/sh\nexit 0\n")
+        notify.chmod(0o755)
+        import plistlib
+        ls = self.home / "Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist"
+        ls.parent.mkdir(parents=True)
+        ls.write_bytes(plistlib.dumps({"LSHandlers": [
+            {"LSHandlerURLScheme": "https", "LSHandlerRoleAll": "com.apple.Safari"}]}))
+        r = self.run_helper(
+            "webdl",
+            "https://example.com/video",
+            extra_env={
+                "OMARCHY_YTDLP_DIR": str(self.home / "Movies"),
+                "OMARCHY_BROWSER": "",
+            },
+        )
+        self.assertEqual(r.returncode, 0, r.stderr)
+        args = log.read_text().splitlines()
+        idx = args.index("--cookies-from-browser")
+        self.assertEqual(args[idx + 1], "safari")
+
 if __name__ == "__main__":
     unittest.main()

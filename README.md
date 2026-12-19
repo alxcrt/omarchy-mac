@@ -67,7 +67,7 @@ Safe to re-run any time.
      extensions and registers their native messaging hosts across installed
      Chromium-family browsers (Helium, Chrome, Chromium, Brave, Vivaldi). Run
      `chrome-extensions install` to open `chrome://extensions` in Helium (or
-     your default browser) with the folders revealed, then
+     your default Chromium browser) with the folders revealed, then
      `chrome-extensions verify` to confirm they are loaded.
    - **Raycast**: `mac raycast setup` prepares imports and shows the
      Script Directory, extension, alias, and settings steps.
@@ -296,7 +296,7 @@ mac wm --keys       # the native shortcuts
 | `⌃ ↑` | Mission Control — add Desktops here with **+** |
 
 Global app shortcuts now live in Raycast: **Hyper+T** Rex, **Hyper+B**
-Helium, **Hyper+V** clipboard, **Hyper+O** Omarchy menu and **Hyper+K** shortcut
+Safari, **Hyper+V** clipboard, **Hyper+O** Omarchy menu and **Hyper+K** shortcut
 guide.
 The [Raycast setup guide](config/raycast/SETUP.md#everyday-shortcuts) lists all
 assignments and the Corne mapping. These were configured through Raycast's UI;
@@ -338,8 +338,12 @@ reinstall in the background after the import. The export holds private
 settings and AI chat history: delete it from both Macs afterwards and never
 commit it.
 
-`browser-url` supports Helium and prefers the configured supported default
-browser when it is running, with fallback to another running supported browser.
+`browser-url` supports Safari (the default browser since 19 December 2026)
+and the Chromium family (Helium, Chrome, Chromium, Brave, Vivaldi). It prefers
+the configured default browser when it is running, with fallback to another
+running supported browser. `webdl` reads that browser's cookies; for Safari,
+yt-dlp needs Full Disk Access for the calling app, and without it downloads
+continue without cookies.
 `OMARCHY_BROWSER` remains an explicit override. Raycast may require its own
 Automation grant on the first browser or Rex command.
 

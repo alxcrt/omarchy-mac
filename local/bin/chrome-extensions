@@ -57,7 +57,8 @@ browser_field() {
 }
 
 # Match browser-url's selection order: OMARCHY_BROWSER -> LaunchServices default
-# browser -> first installed Chromium-family browser (Helium preferred).
+# browser -> first installed Chromium-family browser (Helium preferred). These
+# extensions are Chromium-only, so a Safari default falls through to Helium.
 default_browser() {
   if [ -n "${OMARCHY_BROWSER:-}" ]; then
     printf '%s' "$OMARCHY_BROWSER"
