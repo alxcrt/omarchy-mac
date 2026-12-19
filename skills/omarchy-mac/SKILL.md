@@ -239,6 +239,17 @@ October 2026 audit; report actual results and any unverified UI steps.
   starts a new IINA process instead of using the running one. Plugin updates
   are IINA's own (Settings > Plugins); there is no SponsorBlock for IINA
   (mpv never calls yt-dlp's SponsorBlock path).
+  **IINA's plugin update needs GitHub's unauthenticated API** (60 calls an
+  hour per public IP, so the whole home network shares it). When it is spent,
+  IINA falls back to the repo's source zip, which has no built `dist/`, and
+  says "IINA cannot load this plugin. It might be in the wrong format" (Dec 19:
+  a Grok research run's `curl api.github.com` calls had used the hour up).
+  Check with `curl -s https://api.github.com/rate_limit` (free to call); the
+  fix is to wait for `reset`, or Install Local Package… with the release's
+  `.iinaplgz` (`gh release download -R iina/plugin-online-media`, then compare
+  its sha256 with the asset's `digest`). A reinstall deletes only the plugin
+  folder; its `.preferences` plist stays. Agents query GitHub with `gh api`
+  (authenticated, its own quota), never bare `curl` to api.github.com.
 - **Browser extensions are staged copies** in `~/.config/omarchy-mac/extensions`
   (never symlinks), and `chrome-extensions sync` also renders
   `config/chromium/native-messaging-hosts/*.json` (expanding `__HOST_PATH__`)
