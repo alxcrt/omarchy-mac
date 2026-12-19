@@ -40,7 +40,7 @@ com.superlogical.rex|Workspace.terminalPaddingX|float|14|Rex side padding, as in
 com.superlogical.rex|Workspace.terminalPaddingY|float|14|Rex bottom padding, as in Omarchy
 com.apple.Safari|ShowFullURLInSmartSearchField|bool|true|Safari shows the full address
 com.apple.Safari|ShowOverlayStatusBar|bool|true|Safari shows the address of a hovered link
-com.apple.Safari|AutoFillPasswords|bool|false|Safari leaves passwords to 1Password'
+com.apple.Safari|AutoFillPasswords|bool|true|Safari fills passwords, which 1Password supplies through macOS AutoFill'
 
 # Default apps, read with duti (from the Brewfile).
 # bundle id|targets|what it does

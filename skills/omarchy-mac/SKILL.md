@@ -205,9 +205,15 @@ October 2026 audit; report actual results and any unverified UI steps.
   calling app; without it the probe falls back to no cookies. The custom
   extensions and `chrome-extensions` stay Chromium-only and target Helium
   when Safari is the default. `mac-defaults` writes three Safari keys (full
-  URL, hover status bar, AutoFill passwords off for 1Password); Safari 27.4's
+  URL, hover status bar, AutoFill passwords **on**); Safari 27.4's
   code still contains them, but confirm in Safari's Settings after a
   relaunch, since `defaults` reading back its own write proves nothing.
+  Keep Safari's password AutoFill on: 1Password 8 fills Safari through its
+  macOS AutoFill extension (`pluginkit -m -p
+  com.apple.authentication-services-credential-provider-ui`), which only
+  shows when that setting is on. Turning it off "for 1Password" left Safari
+  with no autofill at all, because the 1Password for Safari extension
+  (optional; adds save prompts, cards and identities) wasn't installed.
   **`mas` 7.0.0 cannot install on macOS 27.4 beta**: storedownloadd rejects
   its connection (code-signing check -67050) and `mas get` waits forever
   under sudo. Install App Store apps by hand; `brew bundle check` sees them.
