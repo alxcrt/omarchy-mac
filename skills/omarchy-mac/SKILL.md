@@ -155,7 +155,11 @@ October 2026 audit; report actual results and any unverified UI steps.
   - **`rex` outside Rex:** Rex puts its CLI on PATH only inside its own
     terminals. `install.sh` links `~/.local/bin/rex` to
     `RexServer/Versions/Current/…/rex`, so agents, Raycast and `!` commands
-    find it.
+    find it. Any `rex` call **autostarts a missing server**, which restores
+    the saved sessions (19 Dec 2026: Rex had stopped, and an agent's
+    `rex keymap` brought it back as `~/.local/bin/rex server run`). To only
+    observe, pass `--autostart=false`; to find the server, use
+    `rex server status --json` (its pid), not its path in `ps`.
   - houston's own Omarchy herdr package and its idle server are upstream's.
     They were left in place.
 - **zsh arrays are 1-indexed.** Ports of Omarchy's bash functions must use
