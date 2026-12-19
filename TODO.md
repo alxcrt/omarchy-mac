@@ -28,8 +28,8 @@ automatically installed on macOS. Keep this file current when scope changes.
   in the macOS dialog). uBlock Origin Lite is installed; enable it in
   Safari > Settings > Extensions and give it all sites. Passwords already
   fill through macOS AutoFill (1Password 8's AutoFill extension, enabled in
-  System Settings), so **1Password for Safari** is optional: it adds save
-  prompts, cards and identities (mas can't install it on 27.4 beta). Import
+  System Settings); 1Password for Safari is not used (dropped from the
+  Brewfile Dec 19). Import
   Helium's bookmarks (File > Import From > Bookmarks HTML File); reassign
   Raycast Hyper+B to Safari; after relaunching Safari, confirm it shows full
   addresses and that AutoFill > User names and passwords is on (mac-defaults

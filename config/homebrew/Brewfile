@@ -168,9 +168,9 @@ cask "crmne/tap/spotifast"     # native Spotify client (spotifast.rocks)
 
 # Safari extensions (App Store apps). On macOS 27.4 beta, mas 7.0.0 cannot
 # install: storedownloadd rejects its connection (code-signing check -67050)
-# and `mas get` waits forever. Install these from the App Store by hand; once
-# installed, `brew bundle check` sees them.
-mas "1Password for Safari", id: 1569813296
+# and `mas get` waits forever. Install from the App Store by hand; once
+# installed, `brew bundle check` sees it. 1Password for Safari is left out on
+# purpose: 1Password 8 already fills Safari through macOS AutoFill.
 mas "uBlock Origin Lite", id: 6745342698
 
 # NOTE: claude-code, codex (casks) and gh (formula) intentionally omitted —
