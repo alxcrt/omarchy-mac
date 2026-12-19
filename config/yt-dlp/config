@@ -1,0 +1,10 @@
+# yt-dlp's user config, read by every yt-dlp run: webdl, and IINA's Online
+# Media plugin when it plays web video.
+#
+# YouTube needs a JavaScript runtime (deno, a dependency of Homebrew's yt-dlp)
+# for its signature challenges. yt-dlp looks for deno on PATH, and apps
+# started from the Dock or Finder get launchd's bare PATH
+# (/usr/bin:/bin:/usr/sbin:/sbin), so IINA found none and YouTube lost formats:
+# 53 instead of 61, including 720p H.264 and every 5.1 soundtrack (Dec 2026).
+# On Linux the runtime is simply on PATH; this file is the macOS stand-in.
+--js-runtimes deno:/opt/homebrew/bin/deno

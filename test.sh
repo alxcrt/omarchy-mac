@@ -638,7 +638,7 @@ fi
 if want mac; then
 sec "mac CLI"
 mac help >/dev/null 2>&1 && ok "mac help" || bad "mac help" "nonzero exit"
-for s in update mise dl url extensions transcode term wm doctor edit usage install dev; do
+for s in update mise dl play url extensions transcode term wm doctor edit usage install dev; do
   mac help 2>/dev/null | grep -q "mac $s" && ok "mac help documents '$s'" || bad "mac help" "missing '$s'"
 done
 mac wm --status 2>/dev/null | grep -q 'EnableTiledWindowMargins' \
@@ -1327,10 +1327,15 @@ echo "\$*" >>"$AL"
 b=\$1; shift; for e in "\$@"; do echo "\$e=\$b" >>"$UB"; done
 EOF
 printf '#!/bin/bash\necho "$*" >>"%s"\n' "$KL" >"$DS/killall"; chmod +x "$DS/defaults" "$DS/duti" "$DS/killall" "$DS/mac-default-app"
-MD() { HOME="$T/dhome" PATH="$DS:/usr/bin:/bin" MAC_DEFAULT_APP_BIN="$DS/mac-default-app" ~/.local/bin/mac-defaults "$@"; }
+# MAC_AV1_DECODE stands in for the chip's answer: false (M1/M2) unless a test says otherwise.
+MD() { HOME="$T/dhome" PATH="$DS:/usr/bin:/bin" MAC_DEFAULT_APP_BIN="$DS/mac-default-app" MAC_AV1_DECODE="${MAC_AV1_DECODE:-false}" ~/.local/bin/mac-defaults "$@"; }
 # Docker's settings are a real JSON file (plutil, no stub), as Docker leaves it.
 DJ="$T/dhome/Library/Group Containers/group.com.docker/settings-store.json"
 mkdir -p "$(dirname "$DJ")"; echo '{"AutoStart":false}' >"$DJ"
+# IINA writes a plugin's plist only once a setting changes, into a folder its
+# first run makes: start with the folder and no file, as on mac14.
+IP="$T/dhome/Library/Application Support/com.colliderli.iina/plugins/.preferences"; mkdir -p "$IP"
+IY="$IP/io.iina.ytdl.plist"
 MD --status >/dev/null 2>&1 && bad "mac-defaults" "unset prefs reported as fine" || ok "--status flags unset prefs (exit 1)"
 MD --apply >/dev/null 2>&1
 MD --status >/dev/null 2>&1 && ok "--apply makes --status clean" || bad "mac-defaults --apply" "drift remains after apply"
@@ -1346,13 +1351,27 @@ grep -q Dock "$KL" && grep -q Finder "$KL" && ok "--apply restarts Dock and Find
 [ -d "$T/dhome/Developer" ] && ok "--apply creates ~/Developer" || bad "mac-defaults" "no ~/Developer"
 [ "$(plutil -extract MemoryMiB raw -o - "$DJ")" = 4096 ] && [ "$(plutil -extract AutoStart raw -o - "$DJ")" = false ] \
   && ok "--apply caps Docker's VM in its JSON settings, keeping the rest" || bad "mac-defaults" "Docker settings: $(cat "$DJ")"
+grep -qx "com.colliderli.iina hardwareDecoder=1" "$DB" && ok "--apply turns IINA's hardware decoding on" || bad "mac-defaults" "IINA hardwareDecoder not set to 1"
+[ "$(plutil -extract ytdl_path raw -o - "$IY" 2>/dev/null)" = /opt/homebrew/bin/yt-dlp ] \
+  && [ "$(plutil -extract video_quality raw -o - "$IY" 2>/dev/null)" = custom ] \
+  && [ "$(plutil -extract custom_ytdl_format raw -o - "$IY" 2>/dev/null)" = 'bestvideo[vcodec!^=av01]+bestaudio/best' ] \
+  && ok "--apply starts IINA's plugin plist: Homebrew's yt-dlp, no AV1 without an AV1 decoder" || bad "mac-defaults" "IINA plugin plist: $(plutil -p "$IY" 2>&1 | tr '\n' ' ')"
 : >"$KL"; : >"$AL"; MD --apply >/dev/null 2>&1
 [ -s "$KL" ] && bad "mac-defaults" "restarts Dock/Finder with nothing to change" || ok "a second --apply changes nothing and restarts nothing"
 [ -s "$AL" ] && bad "mac-defaults" "asks again for file types already set (a dialog each)" || ok "a second --apply raises no file-type dialogs"
-# A fresh Mac runs this before brew has installed duti, or Docker has ever
-# launched (no settings file yet): it must skip, not abort.
-chmod -x "$DS/duti"; : >"$DB"; rm "$DJ"
-MD --apply >/dev/null 2>&1 && grep -q "InitialKeyRepeat" "$DB" && [ ! -e "$DJ" ] && ok "--apply without duti or Docker's settings still sets the prefs" || bad "mac-defaults" "aborts when duti or Docker's settings are missing"
+# A Mac that decodes AV1 in hardware (M3 and later) keeps IINA's own format
+# choice; a plist IINA already wrote keeps its other settings.
+rm "$IY"; plutil -create xml1 "$IY"; plutil -replace include_subs -bool false "$IY"
+MAC_AV1_DECODE=true MD --apply >/dev/null 2>&1
+[ "$(plutil -extract ytdl_path raw -o - "$IY" 2>/dev/null)" = /opt/homebrew/bin/yt-dlp ] \
+  && ! plutil -extract video_quality raw -o - "$IY" >/dev/null 2>&1 \
+  && [ "$(plutil -extract include_subs raw -o - "$IY" 2>/dev/null)" = false ] \
+  && ok "with an AV1 decoder IINA keeps its format choice and its other plugin settings" || bad "mac-defaults" "IINA plugin plist: $(plutil -p "$IY" 2>&1 | tr '\n' ' ')"
+MAC_AV1_DECODE=true MD --status >/dev/null 2>&1 && ok "--status is clean then, with no AV1 rows to check" || bad "mac-defaults" "drift on a Mac with an AV1 decoder"
+# A fresh Mac runs this before brew has installed duti, or Docker or IINA has
+# ever launched (no settings file or folder yet): it must skip, not abort.
+chmod -x "$DS/duti"; : >"$DB"; rm "$DJ"; rm -rf "$T/dhome/Library/Application Support/com.colliderli.iina"
+MD --apply >/dev/null 2>&1 && grep -q "InitialKeyRepeat" "$DB" && [ ! -e "$DJ" ] && [ ! -e "$IP" ] && ok "--apply without duti, Docker's settings or IINA's folder still sets the prefs" || bad "mac-defaults" "aborts when duti, Docker's settings or IINA's folder are missing"
 MD --status >/dev/null 2>&1 && bad "mac-defaults" "--status clean without duti" || ok "--status flags missing duti as drift"
 chmod +x "$DS/duti"
 # Then the real Mac, read straight from cfprefs rather than through the script.
@@ -1360,7 +1379,8 @@ for kv in "-g InitialKeyRepeat 15" "-g KeyRepeat 1" "com.apple.finder AppleShowA
           "com.apple.finder ShowPathbar 1" "com.apple.finder ShowStatusBar 1" \
           "com.apple.dock autohide 1" "com.apple.dock autohide-delay 0" "com.apple.dock autohide-time-modifier 0" \
           "org.m0k.transmission DownloadLocationConstant 1" "org.m0k.transmission DownloadFolder $HOME/Downloads" \
-          "org.m0k.transmission WarningDonate 0" "org.m0k.transmission WarningLegal 0"; do
+          "org.m0k.transmission WarningDonate 0" "org.m0k.transmission WarningLegal 0" \
+          "com.colliderli.iina hardwareDecoder 1"; do
   set -- $kv
   [ "$(defaults read "$1" "$2" 2>/dev/null)" = "$3" ] && ok "live: $2 = $3" || bad "live default" "$2 is $(defaults read "$1" "$2" 2>&1), want $3"
 done
@@ -1372,6 +1392,27 @@ for e in json rs txt tsx; do
   [ "$(duti -x $e 2>/dev/null | sed -n 3p)" = dev.zed.Zed ] && ok "live: .$e files open in Zed" || bad "live handler" ".$e → $(duti -x $e 2>&1 | sed -n 3p) (mac-defaults --apply, then confirm the dialog)"
 done
 [ "$(duti -x ts 2>/dev/null | sed -n 3p)" != dev.zed.Zed ] && ok "live: .ts (video) does not open in Zed" || bad "live handler" ".ts opens in Zed"
+# IINA's web video: the yt-dlp its Online Media plugin runs, as IINA runs it
+# (launchd's bare PATH), and the format it asks for.
+LY="$HOME/Library/Application Support/com.colliderli.iina/plugins/.preferences/io.iina.ytdl.plist"
+ly=$(plutil -extract ytdl_path raw -o - "$LY" 2>/dev/null)
+[ "$ly" = /opt/homebrew/bin/yt-dlp ] && [ -x "$ly" ] && ok "live: IINA plays web video with Homebrew's yt-dlp" || bad "live IINA" "plugin's yt-dlp is '${ly:-(unset)}' (mac-defaults --apply)"
+env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin "${ly:-/opt/homebrew/bin/yt-dlp}" -v --simulate https://example.invalid/ 2>&1 | grep -q '^\[debug\] JS runtimes: deno-' \
+  && ok "live: yt-dlp finds deno with IINA's bare PATH (~/.config/yt-dlp/config)" || bad "live IINA" "no JS runtime for YouTube under launchd's PATH"
+if [ "$(osascript -l JavaScript -e "ObjC.import('VideoToolbox'); \$.VTIsHardwareDecodeSupported(0x61763031)" 2>/dev/null)" = false ]; then
+  # What the selector actually picks for a 4K60 video YouTube offers in AV1 too.
+  lf=$(plutil -extract custom_ytdl_format raw -o - "$LY" 2>/dev/null)
+  if [ "$(plutil -extract video_quality raw -o - "$LY" 2>/dev/null)" != custom ] || [ -z "$lf" ]; then
+    bad "live IINA" "IINA asks for AV1 web video, which this Mac decodes on the CPU (mac-defaults --apply)"
+  else
+    v=$(yt-dlp --no-warnings -f "$lf" --print vcodec --simulate 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' 2>/dev/null | head -1)
+    case $v in
+      "") skip "live IINA format" "YouTube unreachable" ;;
+      av01*) bad "live IINA" "IINA's format picks AV1 ($v)" ;;
+      *) ok "live: IINA asks YouTube for $v, not AV1 (no AV1 decoder here)" ;;
+    esac
+  fi
+fi
 # The VM Docker actually booted, not just the file: Docker rewrites it.
 docker info >/dev/null 2>&1 && { m=$(docker info --format '{{.MemTotal}}'); [ "$m" -le $((4096*1024*1024)) ] && ok "live: Docker VM has ≤ 4 GB" || bad "live Docker" "VM has $((m>>20)) MiB, want ≤ 4096"; }
 fi

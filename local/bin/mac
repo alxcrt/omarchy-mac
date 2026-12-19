@@ -11,6 +11,7 @@ case "$cmd" in
   mise|tools) exec mise up "$@" ;;
 
   dl|download) exec webdl "$@" ;;
+  play)        exec webplay "$@" ;;
   url)         exec weburl "$@" ;;
   extensions)  exec chrome-extensions "$@" ;;
   transcode)   exec transcode "$@" ;;
@@ -83,13 +84,14 @@ mac — Omarchy-style flows on macOS
   mac keyremap [--show|--clear]   Caps Lock -> Escape, right ⌘ -> ⌥, via hidutil
 
   mac dl [url]            download video on the selected browser page -> ~/Movies
+  mac play [url]          play the selected browser page's video in IINA
   mac url                 copy the selected browser tab URL
   mac extensions [cmd]    stage, verify or install browser extensions + native hosts
   mac transcode <f> <fmt> [quality]   mp4 | gif | jpg | png
 
   mac term <cmd>          open a new Rex tab running <cmd>
   mac wm [--status|--apply|--keys]  native tiling + Spaces settings
-  mac defaults [--apply]  key repeat, Finder, Dock, Transmission
+  mac defaults [--apply]  key repeat, Finder, Dock, Safari, IINA, Transmission
   mac doctor              health check across mise, brew, window mgmt
   mac raycast setup|prepare|status  Omarchy launcher pack and Raycast setup
   mac dev [help|doctor]    runtimes, Git, Docker, database, API and port workflows

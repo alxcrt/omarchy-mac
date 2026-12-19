@@ -34,6 +34,21 @@ automatically installed on macOS. Keep this file current when scope changes.
   Raycast Hyper+B to Safari; after relaunching Safari, confirm it shows full
   addresses and that AutoFill > User names and passwords is on (mac-defaults
   wrote both). Helium stays: check its 1Password extension still connects.
+- **IINA (Dec 19)**: in IINA > Settings > Plugins, install the three plugin
+  updates: Online Media 0.9.8 → 0.9.10 (fixes YouTube livestreams and the
+  video track's HTTP headers), OpenSubtitles 0.9.4 → 0.9.6, User Scripts
+  0.9.1 → 0.9.3. IINA updates its plugins only from that page. Quit and reopen
+  IINA once so it reads the new settings (mac-defaults never quits it). Then
+  try `mac play` (or Raycast's Omarchy → Media → Play current video in IINA)
+  on a YouTube tab. In Safari, "Open in IINA" ships inside IINA.app: its
+  process runs, so it looks enabled, but Safari's own list is the record
+  (Safari > Settings > Extensions).
+- **Optional Safari extensions** (App Store, by hand, only if wanted; from
+  the Dec 19 research, prices US): Vinegar ($1.99, YouTube as a plain video
+  element: PiP and background audio), SponsorBlock for Safari ($2.99),
+  DeArrow ($1.99), Obsidian Web Clipper (free), Hush (free, cookie nags).
+  Skip Wipr 2 (uBlock Origin Lite does it), Consent-O-Matic (last release
+  Sep 2024) and PiPifier.
 - **`grok login`**, if Grok is in use.
 - **Karabiner's last trace**: drag
   `~/Library/Containers/org.pqrs.Karabiner-VirtualHIDDevice-Manager` to the
@@ -77,10 +92,26 @@ Decided (Oct 2026), don't reopen without a new reason: keep `macup` over
 topgrade (its App Store skip-list, Touch ID sudo, in-use-safe pruning and
 lock would stay custom anyway); keep `install.sh` links over GNU stow;
 `test.sh` stays plain bash (no bats); `webdl` stays on yt-dlp (cobalt is a
-hosted service).
+hosted service). Rechecked Dec 19: the public cobalt instance (11.7.1) lists
+20 services and no YouTube, its code has been idle since 6 Apr 2026, and
+there is no official browser extension.
 
 ## Done (newest first)
 
+- **IINA integration (Dec 19)**: IINA's hardware decoding was off
+  (`hardwareDecoder` 0, so every video decoded on the CPU); `mac-defaults`
+  turns it back to IINA's default, `auto`. Measured with ffmpeg on this M2 Max,
+  4K HEVC at 30 fps took 52% of a core in software and 7% on the GPU. IINA's
+  Online Media plugin now runs Homebrew's yt-dlp (2026.12.12) instead of the
+  one inside IINA.app (2026.11.23). `~/.config/yt-dlp/config` gives it deno:
+  under IINA's launchd PATH YouTube offered 53 formats instead of 61 (no
+  720p H.264, no 5.1 audio). The M2 has no AV1 decoder and the plugin's
+  default picked AV1 2160p60 (130% of a core); on M1/M2 Macs it now asks
+  for the best non-AV1 video (VP9 2160p60 here, 14% of a core on the GPU).
+  New `webplay` (`mac play`, Raycast Omarchy → Media → Play current video
+  in IINA) hands the current tab to the running IINA. Media file types were
+  already IINA's. Grok's survey of what others use is summarised under
+  Needs Alex; cobalt rechecked under Decided.
 - **Omarchy 4.6.1, updates and Bun 1.5 (Dec 19)**: upstream `v4.6.1`
   (`9cf54d39`, Dec 9) changed nothing the port carries (Linux hardware,
   boot, update keyring and bash completions only). From the dev branch

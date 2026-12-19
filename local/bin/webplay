@@ -1,0 +1,19 @@
+#!/bin/bash
+# webplay [url] — play the video on the current browser page in IINA.
+# The same page as webdl, streamed instead of saved: IINA's Online Media plugin
+# resolves it with yt-dlp, and IINA decodes it on the GPU, which costs far less
+# than the page's own player (see mac-defaults).
+#
+# It goes through IINA's URL scheme, as the "Open in IINA" Safari extension
+# does: `open` hands it to the IINA already running. `iina` (iina-cli) would
+# start a second IINA process instead. The URL is percent-encoded whole, or its
+# own ? and & would be read as IINA's parameters.
+set -euo pipefail
+
+url=${1:-}
+[[ -z $url ]] && url=$(browser-url 2>/dev/null || true)
+[[ -z $url ]] && { echo "No URL (pass one, or focus a browser tab)" >&2; exit 1; }
+[[ $url =~ ^https?:// ]] || { echo "Not an http(s) URL: $url" >&2; exit 1; }
+
+encoded=$(/opt/homebrew/bin/python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$url")
+exec "${WEBPLAY_OPEN_BIN:-/usr/bin/open}" "iina://open?url=$encoded"

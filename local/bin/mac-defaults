@@ -5,15 +5,17 @@
 #   mac-defaults --apply      write them; restart Finder/Dock only if they changed
 #
 # Key repeat is read at login: apps opened before a logout keep the old rate.
-# Transmission, Docker Desktop and Rex read their prefs at launch; --apply never
-# quits them, since that would cut off running downloads and containers.
+# Transmission, Docker Desktop, Rex and IINA read their prefs at launch; --apply
+# never quits them, since that would cut off running downloads, containers and
+# videos.
 # Rex keeps appearance only in these app settings (its init.lua can't set
 # fonts or padding); quitting it is safe, because its sessions live in the
 # Rex server.
 set -e
 
 # domain|key|type|value|what it does   (a leading ~ in either is $HOME)
-#   A domain ending in .json is an app's JSON settings file (plutil edits it).
+#   A domain ending in .json or .plist is an app's own settings file, outside
+#   cfprefs (plutil edits it).
 #   InitialKeyRepeat 15 is the shortest delay the Settings slider allows;
 #   KeyRepeat 1 is faster than its fastest stop (2).
 #   autohide is on so the two Dock timings have something to speed up.
@@ -42,6 +44,31 @@ com.apple.Safari|ShowFullURLInSmartSearchField|bool|true|Safari shows the full a
 com.apple.Safari|ShowOverlayStatusBar|bool|true|Safari shows the address of a hovered link
 com.apple.Safari|AutoFillPasswords|bool|true|Safari fills passwords, which 1Password supplies through macOS AutoFill'
 
+# IINA, the video player. hardwareDecoder 1 is its own default, "auto"
+# (VideoToolbox); mac14 had it at 0, "no" (Dec 2026), so every video decoded on
+# the CPU: 4K HEVC at 30 fps took 52% of a core that way and 7% on the GPU.
+# Web video plays through IINA's Online Media plugin, whose settings are a
+# plist of its own. Left alone it runs the yt-dlp inside IINA.app, which only
+# updates with IINA (2026.11.23 in IINA 1.5.2, when 2026.12.12 was out);
+# Homebrew's is the one macup keeps current. ~/.config/yt-dlp/config gives it
+# deno, which IINA's launchd PATH (/usr/bin:/bin:/usr/sbin:/sbin) lacks.
+IINA_PLUGIN='~/Library/Application Support/com.colliderli.iina/plugins/.preferences/io.iina.ytdl.plist'
+SETTINGS+="
+com.colliderli.iina|hardwareDecoder|int|1|IINA decodes video on the GPU (VideoToolbox), not the CPU
+$IINA_PLUGIN|ytdl_path|string|/opt/homebrew/bin/yt-dlp|IINA plays web video with Homebrew's yt-dlp (macup updates it)"
+# M1 and M2 Macs have no AV1 decoder, and YouTube's best video is usually AV1:
+# 4K60 AV1 took 130% of a core in software, 4K60 VP9 14% on the GPU (mac14,
+# M2 Max, Dec 2026). There IINA asks yt-dlp for the best video that isn't AV1;
+# M3 and later decode AV1 in hardware and keep IINA's default. VideoToolbox
+# answers for the chip itself; MAC_AV1_DECODE=true|false stands in for it in
+# tests. An unanswered check adds nothing.
+av1=${MAC_AV1_DECODE:-$(osascript -l JavaScript -e "ObjC.import('VideoToolbox'); \$.VTIsHardwareDecodeSupported(0x61763031)" 2>/dev/null || true)}
+if [ "$av1" = false ]; then
+  SETTINGS+="
+$IINA_PLUGIN|video_quality|string|custom|IINA uses the web video format below
+$IINA_PLUGIN|custom_ytdl_format|string|bestvideo[vcodec!^=av01]+bestaudio/best|IINA skips AV1 web video, which this Mac decodes only on the CPU"
+fi
+
 # Default apps, read with duti (from the Brewfile).
 # bundle id|targets|what it does
 #   A target is a URL scheme (set with duti) or .extension for a file type,
@@ -64,7 +91,7 @@ dev.zed.Zed|.txt .json .sh .zsh .bash .py .rs .go .c .h .cpp .hpp .swift .java .
 readback() { case "$1|$2" in bool\|true) echo 1 ;; bool\|false) echo 0 ;; *) echo "${2/#\~/$HOME}" ;; esac; }
 current()  {
   case "$1" in
-    *.json) plutil -extract "$2" raw -o - "${1/#\~/$HOME}" 2>/dev/null || echo "(unset)" ;;
+    *.json|*.plist) plutil -extract "$2" raw -o - "${1/#\~/$HOME}" 2>/dev/null || echo "(unset)" ;;
     *) defaults read "$1" "$2" 2>/dev/null || echo "(unset)" ;;
   esac
 }
@@ -105,13 +132,19 @@ status() {
 }
 
 apply() {
-  local domain key type value desc restart=() bundle targets target types rc
+  local domain key type value desc file restart=() bundle targets target types rc
   while IFS='|' read -r domain key type value desc; do
     [ "$(current "$domain" "$key")" = "$(readback "$type" "$value")" ] && continue
     value=${value/#\~/$HOME}
     case "$domain" in
-      *.json) # The app writes this file on first launch; until then, skip it.
-        plutil -replace "$key" "-${type/#int/integer}" "$value" "${domain/#\~/$HOME}" 2>/dev/null \
+      *.json|*.plist) # The app makes this file; until it has, skip it.
+        file=${domain/#\~/$HOME}
+        # IINA writes a plugin's plist only once one of its settings changes,
+        # but makes the folder on its first run: a plist may be started there.
+        if [[ $file == *.plist && ! -e $file && -d ${file%/*} ]]; then
+          plutil -create xml1 "$file"
+        fi
+        plutil -replace "$key" "-${type/#int/integer}" "$value" "$file" 2>/dev/null \
           || { echo "skipped $key: ${domain##*/} doesn't exist yet (open the app once)"; continue; } ;;
       *) defaults write "$domain" "$key" "-$type" "$value" ;;
     esac

@@ -238,5 +238,45 @@ class BrowserHelpersTest(unittest.TestCase):
         idx = args.index("--cookies-from-browser")
         self.assertEqual(args[idx + 1], "safari")
 
+    def webplay(self, *args):
+        # A stub `open` records what webplay hands to LaunchServices, so no
+        # IINA window opens. PATH stays bare, as under Raycast or the Dock.
+        log = self.home / "open.args"
+        log.unlink(missing_ok=True)
+        opener = self.stub / "open"
+        opener.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{log}'\n")
+        opener.chmod(0o755)
+        r = self.run_helper("webplay", *args, extra_env={"WEBPLAY_OPEN_BIN": str(opener)})
+        return r, (log.read_text().splitlines() if log.exists() else [])
+
+    def test_webplay_hands_the_whole_url_to_the_running_iina(self):
+        from urllib.parse import parse_qs, urlsplit
+        url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=60s&list=PL x"
+        r, opened = self.webplay(url)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(opened), 1, opened)
+        sent = urlsplit(opened[0])
+        self.assertEqual((sent.scheme, sent.netloc), ("iina", "open"))
+        # The page's own ? and & stay inside url=, not split into IINA's options.
+        self.assertEqual(parse_qs(sent.query), {"url": [url]})
+
+    def test_webplay_takes_the_selected_tab_and_refuses_other_schemes(self):
+        browser_url = self.stub / "browser-url"
+        browser_url.write_text("#!/bin/sh\nprintf 'https://vimeo.com/76979871'\n")
+        browser_url.chmod(0o755)
+        r, opened = self.webplay()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(opened, ["iina://open?url=https%3A%2F%2Fvimeo.com%2F76979871"])
+        for bad in ("ftp://example.com/x", "file:///etc/passwd", "javascript:alert(1)"):
+            with self.subTest(url=bad):
+                r, opened = self.webplay(bad)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertEqual(opened, [])
+        browser_url.write_text("#!/bin/sh\nexit 1\n")
+        r, opened = self.webplay()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn(b"No URL", r.stderr)
+        self.assertEqual(opened, [])
+
 if __name__ == "__main__":
     unittest.main()

@@ -49,6 +49,7 @@ case "${1:-help}" in
       archive) exec "$OPEN_BIN" -a Keka ;;
       copy-url) exec weburl ;;
       download) exec rex-run webdl ;;
+      play) exec webplay ;;
       houston|nasa|coolify|titan) exec rex-run -s "$action" fleet "$action" ;;
       *) echo "Unknown Raycast command: $action" >&2; exit 2 ;;
     esac ;;

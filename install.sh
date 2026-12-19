@@ -28,6 +28,8 @@ link config/opencode/opencode.jsonc .config/opencode/opencode.jsonc
 # Zed resolves the link before saving, so its settings UI writes into the repo.
 link config/zed/settings.json  .config/zed/settings.json
 link config/git/config         .config/git/config
+# Every yt-dlp run reads it, IINA's included (deno for YouTube; see the file).
+link config/yt-dlp/config      .config/yt-dlp/config
 # Only init.lua: Rex owns and rewrites ssh_config in the same folder.
 link config/rex/init.lua       .config/rex/init.lua
 # Link individual files so existing third-party Script Commands are preserved.

@@ -224,6 +224,7 @@ mac                     # discoverable list of everything below
 mac update              # brew + casks + mas + mise + cleanup   (= omarchy update)
 mac mise                # just mise tools + AI CLIs             (= mup)
 mac dl [url]            # yt-dlp the selected browser video -> ~/Movies
+mac play [url]          # play the selected browser video in IINA
 mac url                 # copy selected browser tab URL
 mac extensions [cmd]    # stage, verify or install browser extensions + native hosts
 mac transcode f.mov mp4 1080p     # also gif / jpg / png
@@ -346,6 +347,18 @@ yt-dlp needs Full Disk Access for the calling app, and without it downloads
 continue without cookies.
 `OMARCHY_BROWSER` remains an explicit override. Raycast may require its own
 Automation grant on the first browser or Rex command.
+
+`webplay` (`mac play`, or Media → Play current video in IINA in Raycast's
+Omarchy menu) hands the same page to IINA instead of saving it, through
+IINA's `iina://` URL scheme, so the running IINA opens it. IINA's Online Media
+plugin resolves the page with yt-dlp, and `mac-defaults` sets what makes that
+cheap and current: hardware decoding on, Homebrew's yt-dlp in place of the
+copy inside IINA.app, and on M1/M2 Macs, which have no AV1 decoder, the best
+YouTube video that isn't AV1 (4K60 AV1 took 130% of a core on the CPU, 4K60
+VP9 14% on the GPU). `~/.config/yt-dlp/config` points every yt-dlp run at
+deno, YouTube's JavaScript runtime, which apps opened from the Dock can't find
+on their PATH. In Safari, IINA's own "Open in IINA" extension does the same
+from the toolbar.
 
 ## Touch ID in the terminal (Omarchy's fingerprint auth)
 

@@ -32,7 +32,7 @@ with open(os.environ['RAYCAST_TEST_LOG'], 'a') as f:
     f.write(json.dumps([Path(sys.argv[0]).name, sys.argv[1:], os.getcwd()]) + '\\n')
 print('stub output')
 '''
-        for name in ('rex-run', 'mac', 'weburl', 'transcode-pick', 'open'):
+        for name in ('rex-run', 'mac', 'weburl', 'webplay', 'transcode-pick', 'open'):
             self.write_executable(self.bin / name, stub)
         self.env['MAC_RAYCAST_OPEN_BIN'] = str(self.bin / 'open')
 
@@ -66,6 +66,7 @@ print('stub output')
             'terminal': ('open', ['-a', 'Rex Beta']),
             'archive': ('open', ['-a', 'Keka']),
             'copy-url': ('weburl', []), 'download': ('rex-run', ['webdl']),
+            'play': ('webplay', []),
             **{h: ('rex-run', ['-s', h, 'fleet', h])
                for h in ('houston', 'nasa', 'coolify', 'titan')},
         }

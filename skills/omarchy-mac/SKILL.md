@@ -49,12 +49,12 @@ Everything is version controlled at **`~/omarchy-mac`**
 | `~/.local/bin/mac-defaults` | the macOS preferences (key repeat, Finder hidden files + path bar + status bar, instant Dock autohide, Transmission prefs + magnet/`.torrent` handler, code and text files in Zed, `~/Developer`) as one list; `--status` / `--apply` |
 | `~/.config/rex/init.lua` | Rex (the terminal + multiplexer) keybindings: upstream Omarchy's herdr keys, key for key (prefix `ctrl+space`, `⌥Enter` splits, `⌃⌥` arrows focus, `⌥1-9` tabs). Its font and padding come from `mac-defaults`. Rex replaced Ghostty, herdr, cmux (Nov 2026) and tmux (Oct); don't re-add them |
 | `~/.config/zed/settings.json` | Zed, the default editor (`$EDITOR` is `mac-editor`: Zed with `--wait`, nvim over SSH). Zed resolves the link before saving, so its settings UI writes into the repo. `auto_update` is off: brew's greedy upgrade updates it |
-| `~/.local/bin/` | `mac`, `rex-run`, `fleet`, `macup`, `mac-keys`, `mac-keyremap`, `mac-defaults`, `mac-default-app`, `mac-editor`, `mac-hook`, `transcode`, `webdl`, `weburl`, `browser-url`, `chrome-extensions`, `chromium-native-host`, `mise-install`, `agent-usage-*` |
+| `~/.local/bin/` | `mac`, `rex-run`, `fleet`, `macup`, `mac-keys`, `mac-keyremap`, `mac-defaults`, `mac-default-app`, `mac-editor`, `mac-hook`, `transcode`, `webdl`, `webplay`, `weburl`, `browser-url`, `chrome-extensions`, `chromium-native-host`, `mise-install`, `agent-usage-*` |
 
 ## Commands
 
 `mac` is the discoverable entry point (`omarchy <verb>` equivalent):
-`mac update|mise|install|usage|keys|dl|url|extensions|transcode|term|wm|defaults|doctor|edit|dev|raycast`.
+`mac update|mise|install|usage|keys|dl|play|url|extensions|transcode|term|wm|defaults|doctor|edit|dev|raycast`.
 `omarchy help` lists the supported Linux-compatible routes, including
 `update`, `mise install`, `launch terminal`, `menu keybindings` and explicit
 media conversions. It dispatches to existing Mac helpers. Do not copy Linux
@@ -217,6 +217,28 @@ October 2026 audit; report actual results and any unverified UI steps.
   **`mas` 7.0.0 cannot install on macOS 27.4 beta**: storedownloadd rejects
   its connection (code-signing check -67050) and `mas get` waits forever
   under sudo. Install App Store apps by hand; `brew bundle check` sees them.
+- **IINA is the video player; GUI apps get launchd's bare PATH**
+  (`/usr/bin:/bin:/usr/sbin:/sbin`, read from the running IINA, Dec 2026).
+  So yt-dlp inside IINA found no deno and YouTube lost formats (53 vs 61):
+  `~/.config/yt-dlp/config` names deno's path for every yt-dlp run. Check
+  with yt-dlp's own `[debug] JS runtimes:` line under `env -i`, not by
+  reading the file. IINA's web video runs through its **Online Media
+  plugin** (`io.iina.ytdl`): its settings are
+  `~/Library/Application Support/com.colliderli.iina/plugins/.preferences/io.iina.ytdl.plist`,
+  which IINA writes only when a plugin setting changes, so `mac-defaults`
+  creates it. Left alone, the plugin runs IINA.app's bundled `youtube-dl`
+  (a yt-dlp that updates only with IINA); `ytdl_path` points it at
+  Homebrew's. The legacy `ytdlSearchPath` default is ignored while the plugin
+  is on. `hardwareDecoder` 0 is "no" (CPU decoding); 1, `auto`, is IINA's
+  default. **mac14 is an M2 Max: no AV1 decoder** (`VTIsHardwareDecodeSupported`
+  says so; M3 has one), and YouTube's top format is AV1, so on M1/M2 the
+  plugin asks for `bestvideo[vcodec!^=av01]+bestaudio/best`. VP9 reports
+  false from the same call but does decode on the GPU (Apple's VP9 decoder
+  is registered on request; ffmpeg measured 14% vs 53% of a core at 4K60).
+  `webplay` opens `iina://open?url=<all percent-encoded>`: the `iina` CLI
+  starts a new IINA process instead of using the running one. Plugin updates
+  are IINA's own (Settings > Plugins); there is no SponsorBlock for IINA
+  (mpv never calls yt-dlp's SponsorBlock path).
 - **Browser extensions are staged copies** in `~/.config/omarchy-mac/extensions`
   (never symlinks), and `chrome-extensions sync` also renders
   `config/chromium/native-messaging-hosts/*.json` (expanding `__HOST_PATH__`)
