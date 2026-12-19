@@ -20,7 +20,7 @@ Caps Lock is Escape and the right ⌘ is ⌥, remapped by hidutil (`mac-keyremap
 | `Hyper` | Left ⌃⌥⇧⌘ together; assignments are app-owned, not read live |
 | `⌘Space` | Raycast launcher |
 | `Hyper+V` | Clipboard History |
-| `Hyper+B` | Helium browser |
+| `Hyper+B` | Safari browser |
 | `Hyper+T` | Rex terminal |
 | `Hyper+A` | ChatGPT |
 | `Hyper+C` | Claude |
@@ -78,7 +78,7 @@ Caps Lock is Escape and the right ⌘ is ⌥, remapped by hidutil (`mac-keyremap
 | `alt+[Digit9] / ctrl+space → [Digit9]` | client.tab.goto 9 |
 | `alt+shift+left` | client.tab.move.backward |
 | `alt+shift+right` | client.tab.move.forward |
-| `ctrl+space → c` | client.tab.new |
+| `ctrl+alt+enter / ctrl+space → c` | client.tab.new |
 | `alt+right / ctrl+space → n` | client.tab.next |
 | `alt+left / ctrl+space → p` | client.tab.previous |
 | `ctrl+space → r` | client.tab.rename |

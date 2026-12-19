@@ -401,8 +401,13 @@ if command -v rex >/dev/null 2>&1; then
   grep -q '^resize ' <<<"$rk" && ok "rex has herdr's resize mode" || bad "rex keymap" "no resize mode"
   # Rex's docs want the rex on PATH to be the running server's own CLI. mise
   # puts its tool dirs first, so REX_BIN_DIR can't lead PATH; what matters is
-  # which binary answers.
-  _srv=$(ps -axo command= | awk '/Rex Server.app\/Contents\/MacOS\/rex server run/ { sub(/ server run.*/, ""); print; exit }')
+  # which binary answers. The server's pid comes from its own status, and
+  # lsof names the executable it really runs: a server the rex CLI
+  # autostarted runs as ~/.local/bin/rex, not by its Rex Server.app path,
+  # and matching that path in ps skipped this check as "not running".
+  # --autostart=false: the check must not start a server of its own.
+  _pid=$(rex --autostart=false server status --json 2>/dev/null | jq -r '.pid // empty')
+  _srv=$([ -n "$_pid" ] && /usr/sbin/lsof -a -p "$_pid" -d txt -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)
   if [ -n "$_srv" ]; then
     [ "$(/bin/realpath "$(command -v rex)")" = "$(/bin/realpath "$_srv")" ] \
       && ok "rex on PATH is the running server's own CLI" || bad "rex CLI" "$(command -v rex) is not $_srv"
