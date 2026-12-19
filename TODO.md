@@ -34,19 +34,14 @@ automatically installed on macOS. Keep this file current when scope changes.
   Raycast Hyper+B to Safari; after relaunching Safari, confirm it shows full
   addresses and that AutoFill > User names and passwords is on (mac-defaults
   wrote both). Helium stays: check its 1Password extension still connects.
-- **IINA (Dec 19)**: in IINA > Settings > Plugins, install the three plugin
-  updates: Online Media 0.9.8 → 0.9.10 (fixes YouTube livestreams and the
-  video track's HTTP headers), OpenSubtitles 0.9.4 → 0.9.6, User Scripts
-  0.9.1 → 0.9.3. IINA updates its plugins only from that page. The first
-  try failed ("cannot load this plugin… wrong format") because GitHub's API
-  quota for this network was spent (see SKILL.md); either update again
-  after it resets, or use Install Local Package… with the verified release
-  files in `~/Downloads/IINA plugin updates`, which keeps their settings.
-  Quit and reopen
-  IINA once so it reads the new settings (mac-defaults never quits it). Then
-  try `mac play` (or Raycast's Omarchy → Media → Play current video in IINA)
-  on a YouTube tab. In Safari, "Open in IINA" ships inside IINA.app: its
-  process runs, so it looks enabled, but Safari's own list is the record
+- **IINA (Dec 19)**: the three plugins are updated (Online Media 0.9.10,
+  OpenSubtitles 0.9.6, User Scripts 0.9.3), installed at 23:30 with Install
+  Local Package… after IINA's own update failed on GitHub's spent API quota
+  (see SKILL.md); their settings carried over. Still to do: quit and reopen
+  IINA once so its player reads hardware decoding on (mac-defaults never quits
+  it), then try `mac play` (or Raycast's Omarchy → Media → Play current video
+  in IINA) on a YouTube tab. In Safari, "Open in IINA" ships inside IINA.app:
+  its process runs, so it looks enabled, but Safari's own list is the record
   (Safari > Settings > Extensions).
 - **Optional Safari extensions** (App Store, by hand, only if wanted; from
   the Dec 19 research, prices US): Vinegar ($1.99, YouTube as a plain video
