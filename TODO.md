@@ -49,6 +49,12 @@ automatically installed on macOS. Keep this file current when scope changes.
   DeArrow ($1.99), Obsidian Web Clipper (free), Hush (free, cookie nags).
   Skip Wipr 2 (uBlock Origin Lite does it), Consent-O-Matic (last release
   Sep 2024) and PiPifier.
+- **bento4 (Dec 19)**: installed by hand on Dec 18 (`brew install bento4`,
+  MP4 tools such as `mp4decrypt`) but not in the Brewfile, so `test.sh brew`
+  fails on it. Declare it (`brew "bento4"`) if it should stay, or
+  `brew uninstall bento4`.
+- **New shells for the faster `cd` (Dec 19)**: shells opened before the
+  4.6.1 sync keep zoxide's foreground hook until they are reopened.
 - **`grok login`**, if Grok is in use.
 - **Karabiner's last trace**: drag
   `~/Library/Containers/org.pqrs.Karabiner-VirtualHIDDevice-Manager` to the
