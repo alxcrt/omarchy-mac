@@ -49,10 +49,6 @@ automatically installed on macOS. Keep this file current when scope changes.
   DeArrow ($1.99), Obsidian Web Clipper (free), Hush (free, cookie nags).
   Skip Wipr 2 (uBlock Origin Lite does it), Consent-O-Matic (last release
   Sep 2024) and PiPifier.
-- **bento4 (Dec 19)**: installed by hand on Dec 18 (`brew install bento4`,
-  MP4 tools such as `mp4decrypt`) but not in the Brewfile, so `test.sh brew`
-  fails on it. Declare it (`brew "bento4"`) if it should stay, or
-  `brew uninstall bento4`.
 - **New shells for the faster `cd` (Dec 19)**: shells opened before the
   4.6.1 sync keep zoxide's foreground hook until they are reopened.
 - **`grok login`**, if Grok is in use.
@@ -137,6 +133,8 @@ there is no official browser extension.
   tool was already current (AI CLIs checked against their vendor channels).
   `brew doctor`'s tap-shadowing warnings are known: blacktop/tap's `ipsw`
   is the `_extras` build core's lacks, and crmne/tap carries spotifast.
+  bento4 (installed by hand on Dec 18) is now declared in the Brewfile, as
+  Alex chose.
 
 - **Omarchy 4.6 sync & Helium browser/extension fixes (Dec 7)**: synced against
   upstream `omacom/omarchy` `v4.6.0` (`1b37ae97`, Dec 5). Fixed browser

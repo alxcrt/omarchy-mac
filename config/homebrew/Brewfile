@@ -75,6 +75,7 @@ brew "xcodegen"     # generate Xcode projects from a spec
 brew "chafa"        # images in the terminal
 brew "cloc"         # count lines of code
 brew "exiftool"     # read/write photo and video metadata
+brew "bento4"       # MP4 tools (mp4decrypt, mp4info, mp4dump); installed by hand Dec 18, declared Dec 19
 brew "lesspipe"     # rich previews in less (LESSOPEN, ~/.zshrc.local)
 brew "libpq"        # Postgres client library and psql
 brew "p7zip"        # .7z archives
