@@ -63,6 +63,9 @@ for c in claude codex gh opencode grok; do
 done
 n=$(zsh -ic 'command -v node' 2>/dev/null); [ -n "$n" ] && [ "$(zsh -ic 'node -e "console.log(1+1)"' 2>/dev/null)" = 2 ] \
   && ok "node executes JS" || bad "node" "cannot execute"
+# Type annotations make it fail unless bun really transpiles TypeScript.
+[ "$(zsh -ic 'bun -e "const n: number = 1 + 1; console.log(n)"' 2>/dev/null | tail -1)" = 2 ] \
+  && ok "bun executes TypeScript ($(zsh -ic 'bun --version' 2>/dev/null | tail -1))" || bad "bun" "cannot execute TypeScript"
 # Ask the installed CLI to parse its actual configuration. OpenCode 1 returns
 # the merged object; 2 returns ordered sources and normalizes autoupdate:false
 # to info.update:"disable". The last explicit update policy takes precedence.
@@ -85,6 +88,7 @@ check_alias() {
   elif [ -n "$expect" ] && [ "$got" != "$expect" ]; then bad "alias $a" "got '$got' want '$expect'"
   else ok "alias $a = $got"; fi
 }
+check_alias o 'omarchy'
 check_alias c 'opencode --auto'
 check_alias cy 'codex --approve-for-me'
 check_alias ca 'agy --dangerously-skip-permissions'
@@ -169,6 +173,11 @@ else
   ok "dsw stops the watcher and its fswatch (whole process group)"
 fi
 [ "$(pgrep -f 'rsw-watch ' | wc -l | tr -d ' ')" = "$others" ] && ok "dsw test left real watches alone" || bad "dsw test" "real watch count changed"
+# A source that is not a directory is refused, and no watcher starts for it.
+out=$(ZRUN "rsw '$T/rs/src/a' '$T/rs/dst'")
+grep -q 'is not a directory' <<<"$out" && ! pgrep -f "rsw-watch $T/rs/src/a" >/dev/null \
+  && ok "rsw refuses a source that is not a directory" || bad "rsw" "file source: $out"
+ZRUN "rsw '' '$T/rs/dst'" | grep -q 'Usage: rsw' && ok "rsw refuses an empty source" || bad "rsw" "empty source accepted"
 # iso2sd / format-drive erase disks: only external physical whole disks may
 # pass. Guards run against the real diskutil (disk0 is the internal SSD);
 # the rest against a fake that reports one SD card and logs any write.
@@ -176,6 +185,10 @@ ZRUN '_drive_check disk0' >/dev/null 2>&1 && bad "_drive_check" "accepted the in
 ZRUN '_drive_check disk4s1' >/dev/null 2>&1 && bad "_drive_check" "accepted a partition" || ok "drives: a partition is refused (whole disks only)"
 ZRUN 'iso2sd' 2>&1 | grep -q 'Usage: iso2sd' && ok "iso2sd shows usage with no args" || bad "iso2sd" "no usage"
 ZRUN "iso2sd '$T/none.img' disk9" 2>&1 | grep -q 'No such image' && ok "iso2sd rejects a missing image" || bad "iso2sd" "missing image accepted"
+# dd reads a plain image as root, so one this user can't read must be refused first.
+: >"$T/locked.img"; chmod 000 "$T/locked.img"
+ZRUN "iso2sd '$T/locked.img' disk9" 2>&1 | grep -q "Can't read image" && ok "iso2sd rejects an image it can't read" || bad "iso2sd" "unreadable image accepted"
+chmod 644 "$T/locked.img"
 out=$(ZRUN "format-drive disk0 X 2>&1" </dev/null)   # 2>&1 inside: ZRUN drops stderr
 grep -q 'not an external physical disk' <<<"$out" && ! grep -q 'Are you sure' <<<"$out" \
   && ok "format-drive refuses the internal disk before asking anything" || bad "format-drive" "disk0: $out"
@@ -275,6 +288,23 @@ sec "cd -> zd() zoxide wrapper"
 [ "$(zsh -ic 'cd /tmp && pwd' 2>/dev/null | tail -1)" = /tmp ] && ok "cd to absolute path" || bad "cd abs" "wrong dir"
 [ "$(zsh -ic 'cd && pwd' 2>/dev/null | tail -1)" = "$HOME" ] && ok "bare cd goes home" || bad "cd bare" "wrong dir"
 zsh -ic 'cd /nonexistent-xyz' 2>&1 | grep -qi 'not found' && ok "cd reports missing dir" || bad "cd missing" "no error"
+# cd records the directory with zoxide in the background (upstream does too):
+# against a zoxide that takes 2s to add, cd must return at once, the add must
+# still land, and zoxide's own foreground hook must not be registered as well.
+# A throwaway database, so the real one is untouched.
+mkdir -p "$T/zo/bin" "$T/zo/db" "$T/zo/dir"
+printf '#!/bin/bash
+[ "$1" = add ] && { sleep 2; echo "$*" >>"%s"; }
+exit 0
+' "$T/zo/added" >"$T/zo/bin/zoxide"
+chmod +x "$T/zo/bin/zoxide"
+out=$(_ZO_DATA_DIR="$T/zo/db" zsh -ic "PATH='$T/zo/bin':\$PATH; zmodload zsh/datetime; s=\$EPOCHREALTIME; cd '$T/zo/dir'; e=\$EPOCHREALTIME; echo \$(( int((e - s) * 1000) )) \${chpwd_functions[(I)__zoxide_hook]}" 2>/dev/null | tail -1)
+read -r ms hooked <<<"$out"
+[ -n "$ms" ] && [ "$ms" -lt 1000 ] && ok "cd doesn't wait for zoxide add (${ms} ms against a 2 s add)" || bad "cd" "waited for zoxide add: '$out'"
+[ "$hooked" = 0 ] && ok "zoxide's foreground hook is not registered" || bad "cd" "__zoxide_hook still in chpwd_functions ($hooked)"
+for i in $(seq 50); do [ -s "$T/zo/added" ] && break; sleep 0.1; done
+grep -qx "add -- $T/zo/dir" "$T/zo/added" 2>/dev/null || grep -qx "add -- $(cd "$T/zo/dir" && pwd -P)" "$T/zo/added" 2>/dev/null \
+  && ok "cd still records the directory with zoxide" || bad "cd" "zoxide add never ran: '$(cat "$T/zo/added" 2>/dev/null)'"
 fi
 
 # ── 5. transcode ───────────────────────────────────────────────────────────
@@ -364,7 +394,7 @@ if command -v rex >/dev/null 2>&1; then
   for want_row in 'alt+enter|pane.split|"down"' 'alt+shift+enter|pane.split|"right"' \
                   'ctrl+space h|pane.split|"down"' 'ctrl+alt+left|pane.focus|"left"' \
                   'alt+[Digit3]|client.tab.goto|"index":3' 'alt+up|session.previous|' \
-                  'ctrl+space ctrl+space|pane.send_key|ctrl+space'; do
+                  'ctrl+space ctrl+space|pane.send_key|ctrl+space' 'ctrl+alt+enter|client.tab.new|'; do
     IFS='|' read -r k a arg <<<"$want_row"
     _rk "$k" | grep -q "$a.*$arg" && ok "rex: $k → $a" || bad "rex keymap" "$k is '$(_rk "$k")'"
   done
@@ -406,6 +436,14 @@ for f in hdl hdlm; do
 done
 ZRUN 'unset REX_BLOCK; hsl 3 x' 2>&1 | grep -qi 'must start Rex' && ok "hsl refuses outside Rex" || bad "hsl guard" "no guard"
 ZRUN 'unset REX_BLOCK; hds' 2>&1 | grep -qi 'must start Rex' && ok "hds refuses outside Rex" || bad "hds guard" "no guard"
+# A third agent is refused before anything splits (REX_BLOCK is a dummy: a
+# split would fail differently).
+for f in hdl hdlm; do
+  ZRUN "REX_BLOCK=none $f c cx extra" 2>&1 | grep -q "Usage: $f" && ok "$f refuses a third argument" || bad "$f" "third argument accepted"
+done
+# hds needs hunk and opencode for two of its panes: refuse before splitting.
+ZRUN 'PATH=/usr/bin:/bin; REX_BLOCK=none hds' 2>&1 | grep -q 'hds needs hunk opencode' \
+  && ok "hds refuses when hunk or opencode is missing" || bad "hds" "no missing-tool guard"
 # Fleet: plain ssh over the tailnet; Rex's own ssh guard covers hosts that
 # lack its terminfo, so no TERM override.
 for h in houston nasa coolify titan; do

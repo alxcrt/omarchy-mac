@@ -1,9 +1,10 @@
 # Tracker
 
 The running list of what is queued, what only Alex can do, and what landed.
-Latest command/package comparison: official `omacom/omarchy` `v4.6.0` (`1b37ae97`,
-2026-12-05): browser extensions/native messaging, `default/bash` (aliases, fns),
-mise settings, OpenCode config, herdr keys, and packages rechecked.
+Latest command/package comparison: official `omacom/omarchy` `v4.6.1` (`9cf54d39`,
+2026-12-09) and its dev branch `quattro` at `9623d416` (2026-12-19): browser
+extensions/native messaging, `default/bash` (aliases, fns, init), mise settings,
+OpenCode config, herdr keys, agent CLIs and packages rechecked.
 The shell aliases and three usage
 collectors retain upstream behavior with the documented macOS adaptations.
 Linux desktop/system commands and optional development environments are not
@@ -77,6 +78,26 @@ lock would stay custom anyway); keep `install.sh` links over GNU stow;
 hosted service).
 
 ## Done (newest first)
+
+- **Omarchy 4.6.1, updates and Bun 1.5 (Dec 19)**: upstream `v4.6.1`
+  (`9cf54d39`, Dec 9) changed nothing the port carries (Linux hardware,
+  boot, update keyring and bash completions only). From the dev branch
+  `quattro` (`9623d416`), ported with their commits named in comments:
+  `o` alias for `omarchy`; ⌃⌥Enter opens a Rex tab (herdr's new key);
+  `rsw` refuses a source that is not a directory (a watcher used to start
+  and sync nothing) and keeps `/` intact; `hdl`/`hdlm` refuse a third
+  agent; `hds` refuses before splitting when hunk or opencode is missing;
+  `iso2sd` refuses an image it can't read (dd reads plain images as root);
+  `zoxide add` runs in the background on `cd`, through zoxide's own
+  `--hook none` rather than upstream's rewrite of its script text
+  (measured 37-39 ms → 28-30 ms per `cd`; mise's hook-env is the rest).
+  Regression tests for each. Bun 1.5.0 (released Dec 18) is the latest,
+  installed by mise and the one `bun` runs; nothing pins an older one.
+  `macup`: brew upgraded fastfetch 2.73.1, mise 2026.12.13, pytorch 2.16.0
+  and starship 1.28.1; no cask or App Store update was pending; every mise
+  tool was already current (AI CLIs checked against their vendor channels).
+  `brew doctor`'s tap-shadowing warnings are known: blacktop/tap's `ipsw`
+  is the `_extras` build core's lacks, and crmne/tap carries spotifast.
 
 - **Omarchy 4.6 sync & Helium browser/extension fixes (Dec 7)**: synced against
   upstream `omacom/omarchy` `v4.6.0` (`1b37ae97`, Dec 5). Fixed browser

@@ -11,7 +11,8 @@ description: >-
 
 # Omarchy-on-macOS
 
-A port of [Omarchy](https://omarchy.org) (synced with **v4.6.0**) to **macOS**: its
+A port of [Omarchy](https://omarchy.org) (synced with **v4.6.1**, plus a few later fixes from
+its dev branch `quattro`, each commented with its commit) to **macOS**: its
 philosophy, CLI userland, browser extensions and workflows on top of macOS —
 distinct from Omarchy 4.5+/4.6's standalone Linux OS for Apple Silicon Macs.
 Everything is version controlled at **`~/omarchy-mac`**
@@ -168,6 +169,10 @@ October 2026 audit; report actual results and any unverified UI steps.
   and zoxide init ARE cached in `~/.cache/zsh/`; starship's RPROMPT is dropped
   (Omarchy's config has no right side, and it cost a process per prompt) and
   PROMPT2 is baked once with `STARSHIP_SHELL=zsh` so its escapes get `%{ %}`.
+  zoxide is initialised with `--hook none`, and `.zshrc`'s own chpwd hook runs
+  `zoxide add` in the background: in the foreground it cost ~9ms per `cd`
+  (upstream backgrounds it too). Most of what a `cd` still costs (~26ms) is
+  `mise hook-env`, whose binary takes ~12ms just to start.
   `[[ ]]` never expands globs: `[[ -n f(N.mh+24) ]]` is always true. Profile
   with `zmodload zsh/zprof`, not by guessing.
 - **Claude Code on macOS keeps its login in the Keychain** ("Claude

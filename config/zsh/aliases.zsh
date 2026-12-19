@@ -57,6 +57,7 @@ alias ....='cd ../../..'
 # and better, so it is deliberately NOT overridden.
 
 # ── Tools ──────────────────────────────────────────────────────────────────
+alias o='omarchy'   # upstream dev 951a765f (after v4.6.1); `omarchy help` lists this Mac's routes
 alias c='opencode --auto'
 alias cx='printf "\033[2J\033[3J\033[H" && claude --permission-mode auto'
 alias cy='codex --approve-for-me'
@@ -76,7 +77,7 @@ alias up='macup'
 
 # Upstream's `a='omarchy-agent --inline'` launches the *configured default*
 # coding agent, each with its own spelling of "don't stop to ask"
-# (bin/omarchy-agent, synced with v4.6.0). There's no omarchy-agent here, so `a`
+# (bin/omarchy-agent, synced with v4.6.1). There's no omarchy-agent here, so `a`
 # reads OMARCHY_AGENT (claude|codex|opencode|grok|omp|hermes|crush|agy|copilot|
 # cursor-agent|muse|ori|kimi|qwen|kilo|amp|dsh|devin|pi|mcode|freebuff).
 # Like upstream, a launch from $HOME starts in the work dir (~/Developer here,

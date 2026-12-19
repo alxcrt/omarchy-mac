@@ -1,6 +1,6 @@
 # omarchy-mac
 
-The good parts of [Omarchy](https://omarchy.org) (synced with **v4.6.0**) ported to **macOS** —
+The good parts of [Omarchy](https://omarchy.org) (synced with **v4.6.1**) ported to **macOS** —
 the operating philosophy, CLI userland, browser extensions, and daily workflows, without replacing macOS or installing a tiling WM.
 
 > **Not Omarchy for Mac (the standalone Linux OS).** Since Omarchy 4.5, upstream Omarchy can boot natively on Apple Silicon MacBooks as a standalone Arch Linux OS. **`omarchy-mac`** is a different thing: it keeps **macOS** and recreates Omarchy's userland, tooling discipline, and shortcuts natively on top of it.
@@ -162,7 +162,7 @@ Bash helpers work with both Apple's Bash 3.2 and Homebrew Bash 5.
 
 The prompt is **Starship**, not Spaceship, which is a different zsh-only
 prompt and is not installed. `config/starship.toml` matched upstream byte for
-byte at Omarchy `v4.6.0` (`1b37ae97`, 5 Dec 2026), as does houston's. Homebrew's Bash 5 is
+byte at Omarchy `v4.6.1` (`9cf54d39`, 9 Dec 2026) and on its dev branch as of 19 Dec, as does houston's. Homebrew's Bash 5 is
 installed for scripts; it is not the login shell.
 
 `omarchy` also accepts these familiar Linux command routes on the Mac:

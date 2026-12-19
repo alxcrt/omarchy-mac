@@ -45,7 +45,7 @@ end
 bind({ "resize/enter" }, "client.mode.exit")
 
 -- Tabs
-bind({ P .. "c" }, "client.tab.new")
+bind({ P .. "c", "ctrl+alt+enter" }, "client.tab.new") -- ctrl+alt+enter: upstream dev a282a1fd (after v4.6.1)
 bind({ P .. "r" }, "client.tab.rename")
 bind({ P .. "k" }, "client.tab.close")
 bind({ P .. "p", "alt+left" }, "client.tab.previous")

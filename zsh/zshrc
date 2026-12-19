@@ -94,13 +94,24 @@ source ~/.config/zsh/functions.zsh
 # Absolute paths: with hash_cmds off, every $commands lookup searches PATH.
 _zoxide=/opt/homebrew/bin/zoxide
 if [[ -x $_zoxide ]]; then
+  # --hook none, and the hook below instead: zoxide's own runs `zoxide add`
+  # in the foreground, ~9 ms on every cd here. Upstream runs it in the
+  # background since dev 13c9bbf4 (after v4.6.1) by rewriting zoxide's
+  # script text; zoxide's documented flag plus our own hook can't be undone
+  # silently by a new zoxide. (The cache moved to a new name so the old
+  # hooked one is never sourced; it is deleted on regeneration.)
   # Write to a per-shell temp file and rename: two shells starting together
   # must never source a half-written cache.
-  [[ -s $_zcache/zoxide.zsh && $_zcache/zoxide.zsh -nt $_zoxide ]] ||
-    { $_zoxide init zsh >| $_zcache/zoxide.zsh.$$ && mv -f $_zcache/zoxide.zsh.$$ $_zcache/zoxide.zsh; }
+  _f=$_zcache/zoxide-nohook.zsh
+  [[ -s $_f && $_f -nt $_zoxide ]] ||
+    { $_zoxide init zsh --hook none >| $_f.$$ && mv -f $_f.$$ $_f && rm -f $_zcache/zoxide.zsh; }
   # `cd` is aliased to the zd() wrapper in aliases.zsh (matching Omarchy) —
   # do not re-alias it to plain `z` here, that would shadow the wrapper.
-  source $_zcache/zoxide.zsh
+  source $_f
+  # A subshell around the background job, so it never enters this shell's
+  # job table (no "[1] done" lines).
+  _zoxide_add() { (\command zoxide add -- "$(__zoxide_pwd)" </dev/null >/dev/null 2>&1 &) }
+  chpwd_functions=(${chpwd_functions:#_zoxide_add} _zoxide_add)
 fi
 
 # starship's init also starts starship once for PROMPT2 and sets an RPROMPT

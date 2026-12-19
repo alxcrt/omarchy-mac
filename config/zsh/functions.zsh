@@ -104,15 +104,26 @@ lip() {
 # batch every 0.2s instead of 1s, so a change syncs, and dsw stops it, sooner), and
 # perl's POSIX::setsid replaces `setsid --fork`: the watcher leads its own
 # session, so it survives the terminal and dsw can kill its whole group.
+# Upstream dev 01b90212 (after v4.6.1): refuse a source that is not a
+# directory (the watcher used to start anyway and sync nothing), and strip
+# trailing slashes without turning / into an empty path.
 rsw() {
-  (( $# != 2 )) && echo "Usage: rsw <source> <destination>" && return 1
-  local src="${1%/}" dest="$2"
+  if (( $# != 2 )) || [[ -z $1 || -z $2 ]]; then
+    echo "Usage: rsw <source> <destination>"
+    return 1
+  fi
+  if [[ ! -d $1 ]]; then
+    echo "Error: $1 is not a directory."
+    return 1
+  fi
+  local src="$1" dest="$2"
+  while [[ $src == */ && $src != / ]]; do src="${src%/}"; done
   # Reuse one SSH connection per login, so 1Password only prompts once.
   local sockets="${XDG_RUNTIME_DIR:-$HOME/.ssh/sockets}"
   mkdir -p "$sockets"
   local rsh="ssh -o ControlMaster=auto -o ControlPath=$sockets/rsw-%r@%h:%p -o ControlPersist=yes"
   RSYNC_RSH="$rsh" perl -MPOSIX -e 'fork and exit; POSIX::setsid(); exec @ARGV' \
-    bash -c 'rsync -a "$1/" "$2"; fswatch -o -r -l 0.2 "$1" | while read -r _; do rsync -a "$1/" "$2"; done' \
+    bash -c 'rsync -a "${1%/}/" "$2"; fswatch -o -r -l 0.2 "$1" | while read -r _; do rsync -a "${1%/}/" "$2"; done' \
     rsw-watch "$src" "$dest" >/dev/null 2>&1 </dev/null
   echo "Watching $src -> $dest"
 }
@@ -230,7 +241,10 @@ iso2sd() {
     return 1
   fi
   local img=$1 disk=${2:-} member=""
+  # Readable too (upstream dev 0e9f6037, after v4.6.1): dd reads a plain image
+  # as root, so an image this user can't read would otherwise still be written.
   [[ -f $img ]] || { echo "No such image: $img"; return 1; }
+  [[ -r $img ]] || { echo "Can't read image: $img"; return 1; }
 
   # A .zip must hold exactly one disk image: `unzip -p` with no member would
   # concatenate every file in it (a README first) onto the card.
@@ -425,8 +439,12 @@ _rex_name_tab() {
 }
 
 # hdl <ai> [<second_ai>] — editor + AI + terminal
+# A third argument is refused, as upstream dev a0ee7e9a does (after v4.6.1).
 hdl() {
-  [[ -z $1 ]] && { echo "Usage: hdl <c|cx|codex|other_ai> [<second_ai>]"; return 1; }
+  if [[ -z ${1:-} ]] || (( $# > 2 )); then
+    echo "Usage: hdl <c|cx|codex|other_ai> [<second_ai>]"
+    return 1
+  fi
   [[ -z $REX_BLOCK ]] && { echo "You must start Rex to use hdl."; return 1; }
 
   local current_dir="${PWD}"
@@ -454,6 +472,17 @@ hds() {
   [[ -n $1 ]] && { echo "Usage: hds"; return 1; }
   [[ -z $REX_BLOCK ]] && { echo "You must start Rex to use hds."; return 1; }
 
+  # Upstream dev ed323953 (after v4.6.1): refuse before splitting anything
+  # when a pane's program is missing. macOS: both come from mise, not
+  # upstream's Install menu.
+  local -a missing
+  command -v hunk >/dev/null || missing+=(hunk)
+  command -v opencode >/dev/null || missing+=(opencode)
+  if (( ${#missing} )); then
+    echo "hds needs ${missing[*]}. Both are declared in ~/.config/mise/config.toml: run mise install."
+    return 1
+  fi
+
   local current_dir="${PWD}"
   local editor_pane diff_pane terminal_pane opencode_pane
 
@@ -471,7 +500,10 @@ hds() {
 
 # hdlm <ai> [<second_ai>] — one hdl tab per subdirectory
 hdlm() {
-  [[ -z $1 ]] && { echo "Usage: hdlm <c|cx|codex|other_ai> [<second_ai>]"; return 1; }
+  if [[ -z ${1:-} ]] || (( $# > 2 )); then
+    echo "Usage: hdlm <c|cx|codex|other_ai> [<second_ai>]"
+    return 1
+  fi
   [[ -z $REX_BLOCK ]] && { echo "You must start Rex to use hdlm."; return 1; }
 
   local ai="$1" ai2="${2:-}"
